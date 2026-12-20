@@ -46,8 +46,8 @@
 .fig .hair { fill: var(--fig-hair, #bdb9b3); }
 .fig .ear { fill: var(--fig-ear, #b9b5b0); stroke: #6f6b66; stroke-width: .8; }
 .fig .eye { fill: #6f6b66; }
-.fig .hand { fill: var(--f-skin); }
-.fig .hand.far { fill: var(--f-skin-far); }
+.fig .hand { fill: var(--f-skin); stroke: #6f6b66; stroke-width: 1; }
+.fig .hand.far { fill: var(--f-skin-far); stroke: #5c5955; }
 
 .fig .ov { opacity: .96; }
 .fig .ov.hp { fill: var(--f-p); }
