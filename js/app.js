@@ -259,12 +259,17 @@
       const map = h('div', { class: 'mm-box mm-3d' });
       const img = h('img', { src: 'musculos/' + ex.id + '.webp', alt: 'Músculos trabalhados: frente e costas', loading: 'lazy' });
       img.onerror = () => { map.classList.remove('mm-3d'); map.textContent = ''; if (window.GymMuscleMap) GymMuscleMap.render(map, m); };
+      img.onclick = () => {
+        const ov = h('div', { class: 'mm-zoom', onclick: () => ov.remove() }, h('img', { src: img.src, alt: img.alt }), h('p', {}, 'Arraste para ver frente e costas. Toque para fechar'));
+        document.body.append(ov);
+        ov.scrollLeft = 0;
+      };
       map.append(img);
       page.append(h('section', { class: 'sec' },
         h('h2', {}, 'Músculos trabalhados'),
         h('div', { class: 'card mm-card' }, map, h('p', { class: 'mm-credit' }, 'Modelo 3D: BodyParts3D © DBCLS, CC BY 4.0 (adaptado)')),
         h('div', { class: 'chips tight' }, m.p.map(t => h('span', { class: 'chip hp static' }, t)), m.s.map(t => h('span', { class: 'chip hs static' }, t))),
-        h('p', { class: 'muted small' }, 'Em vermelho, o foco principal; em laranja, os músculos que ajudam. Também aparecem destacados na animação.')));
+        h('p', { class: 'muted small' }, 'Em vermelho, o foco principal; em laranja, os músculos que ajudam. Toque na imagem para ampliar. Também aparecem destacados na animação.')));
       page.append(h('div', { class: 'stills' }, still(0, 'Posição inicial'), still(1, 'Posição final')));
 
     } else {
