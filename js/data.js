@@ -11,11 +11,17 @@
 
   /* ================= poses ================= */
 
+  // barra nas costas (agachamento, bom-dia, smith): mãos na barra e cotovelos apontando para baixo e para trás
+  function barCostas(b) {
+    const at = (a, c) => [b.sh[0] + b.u[0] * a + b.n[0] * c, b.sh[1] + b.u[1] * a + b.n[1] * c];
+    return { hand: at(4, -6), el: at(-26, -22) };
+  }
+
   function agachamento(p) {
     const hip = vlerp([214, 185], [186, 238], p), torso = lerp(3, 40, p);
     const b = B(hip, torso);
-    const bar = [b.sh[0] + b.u[0] * 3 - b.n[0] * 8, b.sh[1] + b.u[1] * 3 - b.n[1] * 8];
-    return { hip, torso, hd: -7 * p, hand: [bar[0] + 4, bar[1] + 5], fh: [0, 0], eb: -1, foot: [222, ANKLE, 0], ff: [-8, 0] };
+    const g = barCostas(b);
+    return { hip, torso, hd: -7 * p, el: g.el, hand: g.hand, fh: [0, 0], eb: -1, foot: [222, ANKLE, 0], ff: [-8, 0] };
   }
 
   function afundo(p) {
@@ -400,8 +406,8 @@
   function bomDia(p) {
     const hip = vlerp([216, 186], [190, 192], p), torso = lerp(3, 78, p);
     const b = B(hip, torso);
-    const bar = [b.sh[0] + b.u[0] * 3 - b.n[0] * 8, b.sh[1] + b.u[1] * 3 - b.n[1] * 8];
-    return { hip, torso, hd: -lerp(0, 30, p), hand: [bar[0] + 4, bar[1] + 5], fh: [0, 0], eb: -1, foot: [222, ANKLE, 0], ff: [-8, 0] };
+    const g = barCostas(b);
+    return { hip, torso, hd: -lerp(0, 30, p), el: g.el, hand: g.hand, fh: [0, 0], eb: -1, foot: [222, ANKLE, 0], ff: [-8, 0] };
   }
 
   function hiperextensao(p) {
