@@ -307,4 +307,4 @@ body.has-sheet .tabbar { z-index: 10; }
 .gif-row { display: flex; gap: 10px; margin: -4px 0 14px; flex-wrap: wrap; }
 .gif-row .btn { flex: 1; justify-content: center; }
 .mm-card { padding: 12px 10px 6px; margin-bottom: 12px; }
-.mm-box { max-width: 380px; margin: 0 auto; }
+.mm-box { max-width: 250px; margin: 0 auto; }
