@@ -308,3 +308,7 @@ body.has-sheet .tabbar { z-index: 10; }
 .gif-row .btn { flex: 1; justify-content: center; }
 .mm-card { padding: 12px 10px 6px; margin-bottom: 12px; }
 .mm-box { max-width: 250px; margin: 0 auto; }
+.mm-card:has(.mm-3d) { background: #e9e7e3; border-color: #d6d3ce; }
+.mm-box.mm-3d { max-width: 360px; width: 100%; }
+.mm-3d img { display: block; width: 100%; height: auto; aspect-ratio: 700 / 615; }
+.mm-credit { margin: 0; font-size: 10px; text-align: center; color: #8a8680; }
