@@ -405,7 +405,7 @@
   }
 
   function pullover(p) {
-    const sh = [172, 223], a = lerp(-82, -192, p);
+    const sh = [172, 223], a = lerp(-82, -170, p);
     return { sh, torso: -90, hand: onArc(sh, 63, a), fh: [0, 0], eb: 1, foot: [292, ANKLE, 0], ff: [-6, 0] };
   }
 
@@ -1542,6 +1542,718 @@
     },
   );
 
+
+  /* ================= versão 4: mais 31 exercícios ================= */
+
+  /* ---------- poses: cardio de máquina ---------- */
+
+  const BELT = ANKLE - 12;
+  function esteira(p) {
+    const bob = 3 * Math.abs(Math.cos(Math.PI * 2 * p));
+    const hip = [214, 179 - bob], b = B(hip, 4);
+    const leg = q => {
+      q = ((q % 1) + 1) % 1;
+      if (q < 0.6) return [lerp(250, 184, q / 0.6), BELT, 0];
+      const s = (q - 0.6) / 0.4;
+      return [lerp(184, 250, s), BELT - 18 * Math.sin(Math.PI * s), lerp(20, -6, s)];
+    };
+    const arm = q => onArc(b.sh, 58, lerp(70, 112, 0.5 + 0.5 * Math.cos(Math.PI * 2 * q)));
+    return { hip, torso: 4, hd: -2, hand: arm(p), hand2: arm(p + 0.5), eb: 1, foot: leg(p), foot2: leg(p + 0.5) };
+  }
+  const esteiraScene = [
+    P.rect(116, BELT, 220, FLOOR - BELT, 5),
+    P.line(318, BELT, 332, 132, 'eql'),
+    P.rect(316, 120, 30, 16, 4),
+    P.line(326, 150, 286, 150, 'eql'),
+  ];
+
+  const CRANK = [240, 254];
+  function bike(p) {
+    const hip = [190, 194], torso = 26, b = B(hip, torso);
+    const a = Math.PI * 2 * p, r = 17;
+    const ped = s => [CRANK[0] + r * Math.cos(a + s), CRANK[1] + r * Math.sin(a + s), 0];
+    return { hip, torso, hd: -10, hand: [266, 162], fh: [-2, 0], eb: 1, foot: ped(0), foot2: ped(Math.PI), kb: -1 };
+  }
+  const bikeScene = [
+    P.line(186, 206, 214, FLOOR - 6, 'eql'), P.rect(170, 198, 34, 9, 4),
+    P.line(214, FLOOR - 6, CRANK[0], CRANK[1], 'eql'), P.line(CRANK[0], CRANK[1], 272, 166, 'eql'),
+    P.line(262, 162, 280, 158, 'bar'), P.circ(292, 256, 22), P.line(150, FLOOR - 4, 320, FLOOR - 4, 'eql'),
+  ];
+  const crankDyn = p => {
+    const a = Math.PI * 2 * p, r = 17;
+    return [{ t: 'line', x1: CRANK[0] - r * Math.cos(a), y1: CRANK[1] - r * Math.sin(a), x2: CRANK[0] + r * Math.cos(a), y2: CRANK[1] + r * Math.sin(a), c: 'eql' }];
+  };
+
+  function eliptico(p) {
+    const a = Math.PI * 2 * p;
+    const ped = s => [224 + 24 * Math.cos(a + s), BELT - 18 + 8 * Math.sin(a + s), 6 * Math.sin(a + s)];
+    const f1 = ped(0), f2 = ped(Math.PI);
+    const hip = [214, 154 + 3 * Math.sin(2 * a)], b = B(hip, 6);
+    const hnd = s => [b.sh[0] + 34 + 16 * Math.cos(a + s + Math.PI), b.sh[1] + 30];
+    return { hip, torso: 6, hd: -4, hand: hnd(0), hand2: hnd(Math.PI), eb: 1, foot: f1, foot2: f2 };
+  }
+  const elipticoScene = [
+    P.line(140, FLOOR - 5, 316, FLOOR - 5, 'eql'), P.line(312, FLOOR - 5, 300, 122, 'eql'), P.circ(150, 268, 16),
+  ];
+  const elipticoDyn = (p, G) => [
+    { t: 'line', x1: G.handN[0], y1: G.handN[1], x2: 300, y2: 128, c: 'eql' },
+    { t: 'line', x1: G.ankN[0] - 14, y1: G.ankN[1] + 7, x2: G.ankN[0] + 14, y2: G.ankN[1] + 7, c: 'eql' },
+  ];
+
+  function remo(p) {
+    // p 0 = pegada (joelhos dobrados, braços à frente), 1 = final (pernas estendidas, puxador no peito)
+    const legs = E.ease(Math.min(1, p / 0.6)), back = E.ease(Math.max(0, Math.min(1, (p - 0.35) / 0.4))), arms = E.ease(Math.max(0, (p - 0.55) / 0.45));
+    const hip = [lerp(196, 142, legs), 262], torso = lerp(26, -22, back), b = B(hip, torso);
+    const reach = [b.sh[0] + 62, b.sh[1] + 20], chest = [b.sh[0] + 22, b.sh[1] + 28];
+    return { hip, torso, hd: -6, hand: vlerp(reach, chest, arms), fh: [0, 0], eb: 1, foot: [252, 260, -48], ff: [-4, 0], kb: -1 };
+  }
+  const remoScene = [
+    P.line(96, 272, 336, 272, 'eql'), P.line(110, 272, 110, FLOOR, 'eql'), P.line(326, 272, 326, FLOOR, 'eql'),
+    P.circ(334, 244, 20), P.line(258, 242, 272, 274, 'padl'),
+  ];
+  const remoDyn = (p, G) => [
+    { t: 'line', x1: G.handN[0], y1: G.handN[1], x2: 330, y2: 244, c: 'cab' },
+    { t: 'rect', x: G.hip[0] - 18, y: G.hip[1] + 4, w: 36, h: 7, r: 3, c: 'eq' },
+  ];
+
+  function escada(p) {
+    const s = 0.5 - 0.5 * Math.cos(Math.PI * 2 * p);
+    const hip = [210, 160 - 6 * Math.sin(Math.PI * 2 * p) ** 2], b = B(hip, 10);
+    const step = q => [234, lerp(BELT - 6, BELT - 40, q), 0];
+    return { hip, torso: 10, hd: -4, hand: [b.sh[0] + 34, b.sh[1] + 34], fh: [-2, 0], eb: 1, foot: step(s), foot2: step(1 - s) };
+  }
+  const escadaScene = [
+    P.rect(196, BELT - 4, 90, FLOOR - BELT + 4, 4), P.line(286, FLOOR, 300, 120, 'eql'), P.line(300, 150, 262, 150, 'eql'),
+  ];
+
+  /* ---------- poses: musculação ---------- */
+
+  function supinoDeclinado(p) {
+    const sh = [176, 232], torso = -104;
+    const b = E.body({ sh, torso });
+    return { sh, torso, hd: -4, hand: vlerp([sh[0] + 14, sh[1] - 62], [sh[0] + 20, sh[1] - 12], p), fh: [0, 0], eb: 1, foot: [b.hip[0] + 64, b.hip[1] + 26, 60], ff: [-4, 0], kb: 1 };
+  }
+  const declinadoScene = [].concat(scene.pad(140, 238, 250, 212), [P.line(160, 244, 160, FLOOR, 'eql'), P.line(240, 222, 252, FLOOR, 'eql'), P.circ(272, 244, 7, 'roll')]);
+
+  function supinoMaquina(p) {
+    const hip = [180, 228], torso = -12, b = B(hip, torso);
+    const hand = vlerp([b.sh[0] + 18, b.sh[1] + 8], [b.sh[0] + 64, b.sh[1] + 2], p);
+    return { hip, torso, hd: 4, hand, fh: [0, 0], eb: 1, foot: [236, ANKLE, 0], ff: [-6, 0] };
+  }
+  const maqSeat = [].concat(scene.seat(146, 214, 240), scene.pad(166, 232, 154, 150), [P.rect(306, 90, 12, FLOOR - 90, 3)]);
+  const leverDyn = pivot => (p, G) => [{ t: 'line', x1: G.handN[0], y1: G.handN[1], x2: pivot[0], y2: pivot[1], c: 'eql' }];
+
+  function remadaCavalinho(p) {
+    const hip = [196, 194], torso = 52, b = B(hip, torso);
+    const hand = vlerp([b.sh[0] + 6, b.sh[1] + 62], [b.sh[0] - 6, b.sh[1] + 26], p);
+    return { hip, torso, hd: -26, hand, fh: [0, 0], eb: 1, foot: [214, ANKLE, 0], foot2: [232, ANKLE, 0] };
+  }
+  const cavalinhoDyn = (p, G) => [
+    { t: 'line', x1: G.handN[0] + 4, y1: G.handN[1], x2: 108, y2: FLOOR - 4, c: 'bar' },
+    { t: 'circle', cx: G.handN[0] + 14, cy: G.handN[1] + 2, r: 16, c: 'plate' },
+  ];
+
+  function remadaMaquina(p) {
+    const hip = [174, 230], torso = 16, b = B(hip, torso);
+    const hand = vlerp([b.sh[0] + 62, b.sh[1] + 14], [b.sh[0] + 12, b.sh[1] + 28], p);
+    return { hip, torso, hd: -4, hand, fh: [0, 0], eb: 1, foot: [238, ANKLE, 0], ff: [-6, 0] };
+  }
+  const remadaMaqScene = [].concat(scene.seat(140, 210, 242), scene.pad(232, 160, 246, 214), [P.line(246, 214, 246, FLOOR, 'eql'), P.rect(306, 100, 12, FLOOR - 100, 3)]);
+
+  function crucifixoInverso(p) {
+    const hip = [198, 190], torso = 72, b = B(hip, torso);
+    const hand = vlerp([b.sh[0] + 4, b.sh[1] + 62], [b.sh[0] - 4, b.sh[1] + 18], p);
+    return { hip, torso, hd: -24, hand, fh: [-3, 0], eb: 1, foot: [222, ANKLE, 0], ff: [-6, 0] };
+  }
+
+  function arnold(p) {
+    const hip = [216, 185], torso = lerp(0, -3, p), b = B(hip, torso);
+    const hand = kf([{ h: [b.sh[0] + 20, b.sh[1] - 10] }, { h: [b.sh[0] + 16, b.sh[1] - 34] }, { h: [b.sh[0] + 4, b.sh[1] - 65] }], p).h;
+    return { hip, torso, hand, fh: [-3, 0], eb: 1, foot: [222, ANKLE, 0], ff: [-8, 0] };
+  }
+
+  function lateralPolia(p) {
+    return F({ cx: CX, py: PY, armL: [8, 0], armR: [lerp(-14, 88, p), lerp(0, 4, p)] });
+  }
+  const lateralPoliaDyn = (p, J) => [{ t: 'line', x1: J.haR[0], y1: J.haR[1], x2: 160, y2: 276, c: 'cab' }];
+
+  function roscaAlternada(p) {
+    const r = rosca(p), hip = [216, 185], b = B(hip, 0);
+    r.hand2 = [b.sh[0] + 1, b.sh[1] + 66];
+    return r;
+  }
+
+  function roscaConcentrada(p) {
+    const hip = [176, 226], torso = 38, b = B(hip, torso);
+    const el = [b.sh[0] + 14, b.sh[1] + 30], psi = lerp(88, -48, p);
+    return { hip, torso, hd: -18, hand: onArc(el, 31.5, psi), fh: [-6, 6], hand2: [b.sh[0] + 30, b.sh[1] + 40], eb: -1, foot: [240, ANKLE, 0], ff: [-6, 0] };
+  }
+
+  function roscaPunho(p) {
+    const hip = [176, 226], torso = 50, b = B(hip, torso);
+    const el = [b.sh[0] - 10, b.sh[1] + 32];
+    return { hip, torso, hd: -30, hand: onArc(el, 32, lerp(18, -10, p)), fh: [0, 0], eb: -1, foot: [240, ANKLE, 0], ff: [-6, 0] };
+  }
+
+  function mesaFlexora(p) {
+    const hip = [196, 238], torso = 90, a = lerp(-178, -72, p);
+    const knee = [hip[0] - 51, hip[1] + 2];
+    const foot = [knee[0] + 49 * Math.cos(a * D2R), knee[1] + 49 * Math.sin(a * D2R), lerp(-90, 10, p)];
+    const b = B(hip, torso);
+    return { hip, torso, hd: 12, hand: [b.sh[0] + 22, b.sh[1] + 16], fh: [0, 0], eb: 1, foot, ff: [0, 0], kb: -1 };
+  }
+  const mesaScene = [].concat(scene.pad(120, 250, 290, 250), [P.line(150, 254, 150, FLOOR, 'eql'), P.line(270, 254, 270, FLOOR, 'eql')]);
+
+  function smith(p) { return agachamento(p); }
+  const smithScene = [P.rect(146, 40, 8, FLOOR - 40, 2), P.rect(272, 40, 8, FLOOR - 40, 2), P.line(146, 42, 280, 42, 'eql')];
+
+  function coicePolia(p) {
+    const hip = [214, 192], torso = 30, b = B(hip, torso);
+    const foot = vlerp([hip[0] + 2, ANKLE - 4], [hip[0] - 92, hip[1] + 32], p);
+    return { hip, torso, hd: -10, hand: [b.sh[0] + 46, b.sh[1] + 6], fh: [0, 2], eb: 1, foot: [foot[0], foot[1], lerp(0, 60, p)], foot2: [218, ANKLE, 0], kb: -1 };
+  }
+  const coiceDyn = (p, G) => [{ t: 'line', x1: G.ankN[0], y1: G.ankN[1], x2: 300, y2: 278, c: 'cab' }];
+
+  function panturrilhaLegPress(p) {
+    const r = legPress(0.05), fa = lerp(-146, -92, p), d = E.norm(fa);
+    r.foot = [r.foot[0] + d[0] * 4 * p, r.foot[1] + d[1] * 4 * p, fa];
+    return r;
+  }
+
+  function abdominalPolia(p) {
+    const hip = [196, 212], torso = lerp(14, 74, p), b = B(hip, torso);
+    const hv = E.dir(torso + 8), hn = E.norm(torso + 8);
+    const head = [b.sh[0] + hv[0] * 22, b.sh[1] + hv[1] * 22];
+    return { hip, torso, hd: 8, hand: [head[0] + hn[0] * 8, head[1] + hn[1] * 8], fh: [-2, 0], eb: -1, foot: [142, 278, 100], ff: [-4, 0], kb: -1 };
+  }
+
+  function abdominalInfra(p) {
+    const sh = [132, 270], torso = lerp(-90, -78, p), b = E.body({ sh, torso });
+    const a = lerp(60, 120, p);
+    const kn = onArc(b.hip, 52, -a), ft = onArc(kn, 50, -a + 100);
+    return { sh, torso, hd: 4, hand: [sh[0] + 34, 282], fh: [-4, 0], eb: 1, foot: [ft[0], ft[1], -a + 10], ff: [-3, 0], kb: -1 };
+  }
+
+  function deadBug(p) {
+    const sh = [150, 270], torso = -90, b = E.body({ sh, torso });
+    const table = [b.hip[0] + 48, b.hip[1] - 52, -90];
+    const ext = [b.hip[0] + 100, b.hip[1] - 8, -60];
+    return { sh, torso, hd: 0, hand: vlerp([sh[0] + 4, sh[1] - 64], [sh[0] - 62, sh[1] - 10], p), hand2: [sh[0] + 6, sh[1] - 64], eb: 1,
+      foot: vlerp(table, ext, p).map((v, i) => (i === 2 ? lerp(-90, -60, p) : v)), foot2: table, kb: -1 };
+  }
+
+  function rodaAbdominal(p) {
+    const knee = [168, 278];
+    const hip = vlerp([176, 228], [214, 250], p), torso = lerp(40, 80, p), b = B(hip, torso);
+    const wheel = [lerp(b.sh[0] + 6, b.sh[0] + 40, p), 270];
+    return { hip, torso, hd: -lerp(20, 8, p), hand: wheel, fh: [0, 0], eb: 1, foot: [knee[0] - 46, 280, 170], ff: [0, 0], kb: -1 };
+  }
+  const wheelDyn = (p, G) => [{ t: 'circle', cx: G.handN[0], cy: 277, r: 11, c: 'plate' }];
+
+  const v4 = [
+    /* ----- cardio ----- */
+    {
+      id: 'esteira', nome: 'Esteira', grupo: 'Cardio', equip: 'Máquina', nivel: 'Iniciante',
+      tipo: 'aerobico', medida: 'cardio', inc: 0, load: null, pose: esteira, tempo: { loop: 1.1 },
+      musculos: { p: ['Quadríceps', 'Panturrilhas'], s: ['Glúteos', 'Posteriores de coxa'] },
+      fases: ['Passada natural, pisando no meio da esteira', 'Braços balançando junto com as pernas'],
+      passos: [
+        'Suba com a esteira parada e prenda a chave de segurança na roupa.',
+        'Comece devagar (caminhada de 4 a 5 km/h) por 3 a 5 minutos para aquecer.',
+        'Aumente a velocidade ou a inclinação até ficar ofegante, mas ainda conseguindo falar frases curtas.',
+        'Nos últimos minutos, reduza aos poucos para desaquecer antes de parar.',
+      ],
+      dicas: ['Caminhar com inclinação de 5 a 10% gasta quase tanto quanto correr e é mais leve para os joelhos.', 'Para emagrecer, 30 a 45 minutos em ritmo moderado ou 15 a 20 minutos de intervalado.'],
+      erros: ['Segurar no apoio o tempo todo, o que tira o trabalho das pernas.', 'Passadas longas demais, batendo o calcanhar à frente do corpo.', 'Olhar para os pés.'],
+      scene: esteiraScene,
+    },
+    {
+      id: 'bicicleta-ergometrica', nome: 'Bicicleta ergométrica', grupo: 'Cardio', equip: 'Máquina', nivel: 'Iniciante',
+      tipo: 'aerobico', medida: 'cardio', inc: 0, load: 'grip', pose: bike, dyn: crankDyn, tempo: { loop: 1 },
+      musculos: { p: ['Quadríceps'], s: ['Glúteos', 'Panturrilhas', 'Posteriores de coxa'] },
+      fases: ['Empurre o pedal para baixo', 'Puxe e deixe o pedal subir, sem soltar o pé'],
+      passos: [
+        'Ajuste o banco: com o pedal embaixo, o joelho fica levemente dobrado.',
+        'Apoie as mãos no guidão com os ombros relaxados.',
+        'Pedale em ritmo constante e ajuste a carga até ficar ofegante, mas conseguindo falar.',
+        'Termine com 3 a 5 minutos mais leves.',
+      ],
+      dicas: ['Ótima opção para quem tem dor no joelho ou está acima do peso, porque não tem impacto.', 'Use a cadência entre 70 e 90 pedaladas por minuto.'],
+      erros: ['Banco baixo demais, forçando o joelho.', 'Balançar o quadril no banco.', 'Carga tão leve que o pedal gira sozinho.'],
+      scene: bikeScene,
+    },
+    {
+      id: 'eliptico', nome: 'Elíptico (transport)', grupo: 'Cardio', equip: 'Máquina', nivel: 'Iniciante',
+      tipo: 'aerobico', medida: 'cardio', inc: 0, load: 'grip', pose: eliptico, dyn: elipticoDyn, tempo: { loop: 1.2 },
+      musculos: { p: ['Quadríceps', 'Glúteos'], s: ['Posteriores de coxa', 'Panturrilhas', 'Peitoral', 'Dorsais'] },
+      fases: ['Pernas fazem o movimento oval', 'Braços empurram e puxam as alças'],
+      passos: [
+        'Suba nos pedais segurando as alças fixas e comece a pedalar devagar.',
+        'Passe as mãos para as alças móveis e empurre e puxe junto com as pernas.',
+        'Mantenha o tronco ereto e os pés inteiros apoiados nos pedais.',
+        'Ajuste a resistência para ficar ofegante, mas conseguindo falar.',
+      ],
+      dicas: ['Trabalha braços e pernas juntos, sem impacto.', 'Pedalar para trás de vez em quando muda o estímulo para os posteriores.'],
+      erros: ['Apoiar o peso do corpo nas alças.', 'Ficar na ponta dos pés.', 'Resistência tão baixa que o pedal dispara.'],
+      scene: elipticoScene,
+    },
+    {
+      id: 'remo-ergometro', view: [86, 100, 290], nome: 'Remo ergômetro', grupo: 'Cardio', equip: 'Máquina', nivel: 'Intermediário',
+      tipo: 'aerobico', medida: 'cardio', inc: 0, load: 'grip', pose: remo, dyn: remoDyn,
+      tempo: { a: 0.8, b: 1.4, h0: 0.15, h1: 0.15 },
+      musculos: { p: ['Quadríceps', 'Dorsais'], s: ['Glúteos', 'Posteriores de coxa', 'Bíceps', 'Lombar', 'Romboides'] },
+      fases: ['Empurre com as pernas, depois incline e puxe', 'Volte na ordem inversa: braços, tronco e pernas'],
+      passos: [
+        'Prenda os pés nas sapatas com a faixa por cima dos dedos.',
+        'Comece com joelhos dobrados, braços esticados e tronco levemente inclinado à frente.',
+        'Empurre a plataforma com as pernas. Quando estiverem quase esticadas, incline o tronco um pouco para trás e puxe o puxador até a base do peito.',
+        'Volte na ordem contrária: estique os braços, leve o tronco à frente e só então dobre os joelhos.',
+      ],
+      dicas: ['A força vem cerca de 60% das pernas, 20% do tronco e 20% dos braços.', 'A volta deve ser mais lenta que a puxada, em torno de 1 para 2.'],
+      erros: ['Puxar só com os braços.', 'Curvar a lombar na pegada.', 'Dobrar os joelhos antes de os braços passarem por eles na volta.'],
+      scene: remoScene,
+    },
+    {
+      id: 'escada', nome: 'Simulador de escada', grupo: 'Cardio', equip: 'Máquina', nivel: 'Intermediário',
+      tipo: 'aerobico', medida: 'cardio', inc: 0, load: 'grip', pose: escada, tempo: { loop: 1.1 },
+      musculos: { p: ['Glúteos', 'Quadríceps'], s: ['Panturrilhas', 'Posteriores de coxa'] },
+      fases: ['Suba um degrau de cada vez', 'Pise com o pé inteiro'],
+      passos: [
+        'Suba na máquina, segure de leve no apoio lateral e comece em velocidade baixa.',
+        'Pise com o pé inteiro em cada degrau e estique o quadril no alto.',
+        'Mantenha o tronco quase ereto, levemente inclinado à frente.',
+        'Aumente a velocidade aos poucos; 15 a 20 minutos já são um ótimo treino.',
+      ],
+      dicas: ['Um dos cardios que mais trabalham os glúteos.', 'Se precisar se apoiar com força para acompanhar, reduza a velocidade.'],
+      erros: ['Pendurar o corpo nos apoios.', 'Pisar só com a ponta do pé.', 'Curvar as costas.'],
+      scene: escadaScene,
+    },
+
+    /* ----- peito ----- */
+    {
+      id: 'supino-declinado', view: [76, 87, 300], nome: 'Supino declinado', grupo: 'Peito', equip: 'Barra', nivel: 'Intermediário',
+      tipo: 'composto', medida: 'reps', inc: 2.5, load: 'barbell', pose: supinoDeclinado,
+      tempo: { a: 1.7, b: 1.1, h0: 0.3, h1: 0.3 },
+      musculos: { p: ['Peitoral'], s: ['Tríceps', 'Deltoides'] },
+      fases: ['Desça a barra até a parte baixa do peito', 'Empurre a barra para cima'],
+      passos: [
+        'Deite no banco declinado e prenda as pernas nos apoios.',
+        'Pegue a barra um pouco mais aberta que os ombros e tire do suporte com os braços esticados.',
+        'Desça a barra devagar até tocar a parte baixa do peito.',
+        'Empurre de volta até esticar os braços, sem travar os cotovelos com força.',
+      ],
+      dicas: ['Enfatiza a parte de baixo do peitoral.', 'Use um parceiro para tirar e devolver a barra, porque a cabeça fica mais baixa.'],
+      erros: ['Descer a barra no pescoço ou no alto do peito.', 'Quicar a barra no peito.', 'Abrir os cotovelos a 90°.'],
+      scene: declinadoScene,
+    },
+    {
+      id: 'supino-inclinado-barra', view: [86, 80, 290], nome: 'Supino inclinado com barra', grupo: 'Peito', equip: 'Barra', nivel: 'Intermediário',
+      tipo: 'composto', medida: 'reps', inc: 2.5, load: 'barbell', pose: supinoInclinado,
+      tempo: { a: 1.7, b: 1.1, h0: 0.3, h1: 0.3 },
+      musculos: { p: ['Peitoral'], s: ['Deltoides', 'Tríceps'] },
+      fases: ['Desça a barra até a parte alta do peito', 'Empurre a barra para cima'],
+      passos: [
+        'Ajuste o banco entre 30° e 45° e deite com os pés firmes no chão.',
+        'Pegue a barra um pouco mais aberta que os ombros, com as escápulas juntas e o peito alto.',
+        'Desça a barra até a parte alta do peito, logo abaixo da clavícula.',
+        'Empurre para cima e um pouco para trás, até esticar os braços.',
+      ],
+      dicas: ['Mais que 45° de inclinação passa a trabalhar mais o ombro que o peito.', 'Mantenha os glúteos no banco durante toda a série.'],
+      erros: ['Descer a barra no meio do peito.', 'Tirar o glúteo do banco.', 'Cotovelos muito abertos.'],
+      scene: [].concat(scene.pad(210, 254, 146, 211), scene.pad(206, 254, 262, 254), [P.line(214, 258, 214, FLOOR, 'eql')]),
+    },
+    {
+      id: 'supino-halteres', view: [76, 87, 300], nome: 'Supino reto com halteres', grupo: 'Peito', equip: 'Halteres', nivel: 'Iniciante',
+      tipo: 'composto', medida: 'reps', inc: 2, load: 'dumbbell', pose: supino,
+      tempo: { a: 1.7, b: 1.1, h0: 0.3, h1: 0.3 },
+      musculos: { p: ['Peitoral'], s: ['Tríceps', 'Deltoides'] },
+      fases: ['Desça os halteres ao lado do peito', 'Empurre para cima, aproximando os halteres'],
+      passos: [
+        'Sente no banco com os halteres sobre as coxas e deite levando-os junto ao peito.',
+        'Empurre os halteres para cima, com as palmas para a frente.',
+        'Desça devagar até os halteres ficarem ao lado do peito, cotovelos a uns 45° do corpo.',
+        'Empurre de volta, aproximando os halteres no alto sem bater um no outro.',
+      ],
+      dicas: ['Permite descer um pouco mais que a barra, alongando mais o peito.', 'Ajuda a corrigir diferenças de força entre os lados.'],
+      erros: ['Deixar os halteres caírem para fora no fundo.', 'Bater os halteres no alto.', 'Arquear demais a lombar.'],
+      scene: scene.bench(96, 330, 236),
+    },
+    {
+      id: 'supino-maquina', nome: 'Supino na máquina', grupo: 'Peito', equip: 'Máquina', nivel: 'Iniciante',
+      tipo: 'composto', medida: 'reps', inc: 5, load: 'grip', pose: supinoMaquina, dyn: leverDyn([312, 96]),
+      tempo: { a: 1.1, b: 1.6, h0: 0.3, h1: 0.3 },
+      musculos: { p: ['Peitoral'], s: ['Tríceps', 'Deltoides'] },
+      fases: ['Empurre as alças para a frente', 'Volte devagar até alongar o peito'],
+      passos: [
+        'Ajuste o banco para as alças ficarem na altura do meio do peito.',
+        'Encoste as costas, junte as escápulas e segure as alças.',
+        'Empurre até quase esticar os braços.',
+        'Volte devagar até sentir alongar o peito, sem deixar o peso bater.',
+      ],
+      dicas: ['Boa opção para iniciantes ou para treinar perto da falha com segurança.', 'Pés firmes no chão ajudam a manter as costas no encosto.'],
+      erros: ['Banco alto ou baixo demais.', 'Tirar as costas do encosto.', 'Travar os cotovelos com força.'],
+      scene: maqSeat,
+    },
+
+    /* ----- costas ----- */
+    {
+      id: 'remada-cavalinho', nome: 'Remada cavalinho', grupo: 'Costas', equip: 'Barra', nivel: 'Intermediário',
+      tipo: 'composto', medida: 'reps', inc: 5, load: 'grip', pose: remadaCavalinho, dyn: cavalinhoDyn,
+      tempo: { a: 1.1, b: 1.6, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Dorsais', 'Romboides'], s: ['Bíceps', 'Trapézio', 'Lombar', 'Posteriores de coxa'] },
+      fases: ['Puxe a barra em direção ao abdômen', 'Desça esticando os braços, sem curvar as costas'],
+      passos: [
+        'Fique com a barra entre as pernas, pés na largura do quadril e joelhos dobrados.',
+        'Incline o tronco a uns 45°, com a coluna reta, e segure o puxador.',
+        'Puxe levando os cotovelos para trás até a carga encostar perto do abdômen.',
+        'Desça devagar até esticar os braços.',
+      ],
+      dicas: ['Aperte as escápulas no alto por um instante.', 'Se a lombar cansar antes das costas, use a versão com apoio no peito.'],
+      erros: ['Arredondar a lombar.', 'Levantar o tronco a cada repetição para ajudar.', 'Puxar com os braços em vez de levar os cotovelos para trás.'],
+      scene: [],
+    },
+    {
+      id: 'remada-maquina', nome: 'Remada na máquina', grupo: 'Costas', equip: 'Máquina', nivel: 'Iniciante',
+      tipo: 'composto', medida: 'reps', inc: 5, load: 'grip', pose: remadaMaquina, dyn: leverDyn([312, 106]),
+      tempo: { a: 1.1, b: 1.6, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Dorsais', 'Romboides'], s: ['Bíceps', 'Trapézio', 'Deltoides'] },
+      fases: ['Puxe as alças levando os cotovelos para trás', 'Volte esticando os braços devagar'],
+      passos: [
+        'Ajuste o banco para o apoio ficar na altura do peito e as alças na altura dos ombros.',
+        'Encoste o peito no apoio e segure as alças com os braços esticados.',
+        'Puxe levando os cotovelos para trás e juntando as escápulas.',
+        'Volte devagar até alongar as costas.',
+      ],
+      dicas: ['O apoio no peito tira a carga da lombar.', 'Pegada neutra (palmas para dentro) costuma ser mais confortável para o ombro.'],
+      erros: ['Tirar o peito do apoio para dar impulso.', 'Encolher os ombros na puxada.', 'Soltar o peso de uma vez na volta.'],
+      scene: remadaMaqScene,
+    },
+    {
+      id: 'puxada-supinada', nome: 'Puxada com pegada supinada', grupo: 'Costas', equip: 'Cabo', nivel: 'Iniciante',
+      tipo: 'composto', medida: 'reps', inc: 2.5, load: 'grip', cable: [210, 40], pose: puxada,
+      tempo: { a: 1.3, b: 1.7, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Dorsais', 'Bíceps'], s: ['Romboides', 'Trapézio', 'Antebraços'] },
+      fases: ['Puxe a barra até a parte alta do peito', 'Volte devagar, alongando as costas'],
+      passos: [
+        'Sente na máquina, prenda as coxas sob o apoio e segure a barra com as palmas viradas para você, na largura dos ombros.',
+        'Incline levemente o tronco para trás e mantenha o peito alto.',
+        'Puxe a barra até a parte alta do peito, levando os cotovelos para baixo e para trás.',
+        'Volte devagar até esticar os braços.',
+      ],
+      dicas: ['Trabalha mais o bíceps e a parte de baixo das costas que a pegada aberta.', 'Pense em levar os cotovelos para os bolsos.'],
+      erros: ['Jogar o tronco para trás para ajudar.', 'Puxar a barra atrás da nuca.', 'Soltar o peso de uma vez.'],
+      scene: [].concat(scene.seat(150, 225, 246), scene.cableRig(290, 40, [210, 40])),
+    },
+    {
+      id: 'pullover', view: [76, 87, 300], nome: 'Pullover com halter', grupo: 'Costas', equip: 'Halteres', nivel: 'Intermediário',
+      tipo: 'isolado', medida: 'reps', inc: 2, load: 'dumbbell', pose: pullover,
+      tempo: { a: 1.6, b: 1.3, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Dorsais', 'Peitoral'], s: ['Tríceps', 'Core'] },
+      fases: ['Leve o halter para trás da cabeça, braços quase esticados', 'Traga de volta até acima do peito'],
+      passos: [
+        'Deite no banco segurando um halter com as duas mãos acima do peito.',
+        'Com os cotovelos levemente dobrados e fixos, leve o halter em arco para trás da cabeça.',
+        'Desça até sentir alongar as costas e o peito, sem dor no ombro.',
+        'Traga o halter de volta pelo mesmo arco até acima do peito.',
+      ],
+      dicas: ['Mantenha o abdômen firme para a lombar não arquear.', 'Comece leve: o ombro fica numa posição bem alongada.'],
+      erros: ['Dobrar e esticar os cotovelos, virando um tríceps.', 'Descer demais e sentir o ombro.', 'Arquear a lombar.'],
+      scene: scene.bench(96, 330, 236),
+    },
+
+    /* ----- ombros ----- */
+    {
+      id: 'crucifixo-inverso', nome: 'Crucifixo inverso', grupo: 'Ombros', equip: 'Halteres', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 1, load: 'dumbbell', pose: crucifixoInverso, vista: 'Vista lateral: os braços abrem para os lados',
+      tempo: { a: 1.1, b: 1.6, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Deltoides'], s: ['Romboides', 'Trapézio'] },
+      fases: ['Abra os braços para os lados até a altura dos ombros', 'Desça devagar'],
+      passos: [
+        'Em pé, joelhos levemente dobrados, incline o tronco quase paralelo ao chão com a coluna reta.',
+        'Segure os halteres embaixo do peito, com os cotovelos levemente dobrados.',
+        'Abra os braços para os lados até a altura dos ombros, apertando as escápulas no final.',
+        'Desça devagar até a posição inicial.',
+      ],
+      dicas: ['Trabalha a parte de trás do ombro, que costuma ser a mais fraca.', 'Carga leve: o braço longo deixa o exercício pesado rápido.'],
+      erros: ['Levantar o tronco para jogar o peso.', 'Encolher os ombros em direção às orelhas.', 'Dobrar muito os cotovelos, virando uma remada.'],
+      scene: [],
+    },
+    {
+      id: 'desenvolvimento-arnold', nome: 'Desenvolvimento Arnold', grupo: 'Ombros', equip: 'Halteres', nivel: 'Intermediário',
+      tipo: 'composto', medida: 'reps', inc: 2, load: 'dumbbell', pose: arnold,
+      tempo: { a: 1.4, b: 1.6, h0: 0.3, h1: 0.3 },
+      musculos: { p: ['Deltoides'], s: ['Tríceps', 'Trapézio'] },
+      fases: ['Gire as palmas para a frente enquanto sobe', 'Desça girando as palmas de volta para você'],
+      passos: [
+        'Sentado ou em pé, segure os halteres na frente dos ombros com as palmas viradas para você.',
+        'Suba os halteres girando os punhos, para terminar com as palmas para a frente acima da cabeça.',
+        'Desça fazendo o caminho inverso até as palmas voltarem a ficar viradas para você.',
+      ],
+      dicas: ['O giro trabalha a parte da frente e do lado do ombro no mesmo movimento.', 'Use carga um pouco menor que no desenvolvimento comum.'],
+      erros: ['Arquear a lombar para empurrar.', 'Girar rápido demais, sem controle.', 'Bater os halteres no alto.'],
+      scene: [],
+    },
+    {
+      id: 'elevacao-lateral-polia', front: true, nome: 'Elevação lateral na polia', grupo: 'Ombros', equip: 'Cabo', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 1, load: 'grip', pose: lateralPolia, dyn: lateralPoliaDyn,
+      tempo: { a: 1.1, b: 1.6, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Deltoides'], s: ['Trapézio'] },
+      fases: ['Eleve o braço para o lado até a altura do ombro', 'Desça devagar, sem deixar o peso bater'],
+      passos: [
+        'Fique de lado para a polia baixa e segure o puxador com a mão mais longe dela, cruzando na frente do corpo.',
+        'Com o cotovelo levemente dobrado, eleve o braço para o lado até a altura do ombro.',
+        'Desça devagar. Complete as repetições e troque de lado.',
+      ],
+      dicas: ['O cabo mantém o ombro trabalhando até embaixo, coisa que o halter não faz.', 'Segure em algo firme com a outra mão para não balançar.'],
+      erros: ['Subir acima da linha do ombro e encolher o trapézio.', 'Inclinar o tronco para jogar o peso.', 'Usar carga pesada demais.'],
+      scene: [P.rect(140, 120, 12, FLOOR - 120, 3), P.circ(158, 276, 6)],
+    },
+
+    /* ----- braços ----- */
+    {
+      id: 'rosca-alternada', nome: 'Rosca alternada', grupo: 'Braços', equip: 'Halteres', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 1, load: 'dumbbell', pose: roscaAlternada,
+      tempo: { a: 1.1, b: 1.7, h0: 0.2, h1: 0.4 },
+      musculos: { p: ['Bíceps'], s: ['Antebraços'] },
+      fases: ['Suba um halter girando a palma para cima', 'Desça devagar e troque de braço'],
+      passos: [
+        'Em pé, halteres ao lado do corpo com as palmas viradas para dentro.',
+        'Suba um halter dobrando o cotovelo e girando a palma para cima no caminho.',
+        'Desça devagar até esticar o braço e repita com o outro.',
+      ],
+      dicas: ['Cotovelo parado ao lado do corpo durante todo o movimento.', 'Contraia o bíceps no alto por um instante.'],
+      erros: ['Balançar o tronco para subir o peso.', 'Levar o cotovelo para a frente.', 'Descer rápido demais.'],
+      scene: [],
+    },
+    {
+      id: 'rosca-concentrada', nome: 'Rosca concentrada', grupo: 'Braços', equip: 'Halteres', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 1, load: 'dumbbell', pose: roscaConcentrada,
+      tempo: { a: 1.1, b: 1.7, h0: 0.2, h1: 0.5 },
+      musculos: { p: ['Bíceps'], s: ['Antebraços'] },
+      fases: ['Suba o halter em direção ao ombro', 'Desça até esticar o braço'],
+      passos: [
+        'Sente na ponta do banco com as pernas afastadas.',
+        'Apoie a parte de trás do braço na parte interna da coxa, com o halter pendurado.',
+        'Suba o halter em direção ao ombro, sem tirar o braço da coxa.',
+        'Desça devagar até esticar o braço. Complete as repetições e troque.',
+      ],
+      dicas: ['O apoio na coxa impede o balanço, isolando bem o bíceps.', 'Ótimo como último exercício de bíceps do treino.'],
+      erros: ['Tirar o braço da coxa.', 'Usar o tronco para subir.', 'Não esticar o braço embaixo.'],
+      scene: scene.seat(130, 210, 238),
+    },
+    {
+      id: 'rosca-polia', nome: 'Rosca na polia', grupo: 'Braços', equip: 'Cabo', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 2.5, load: 'grip', cable: [262, 276], pose: rosca,
+      tempo: { a: 1.1, b: 1.7, h0: 0.2, h1: 0.4 },
+      musculos: { p: ['Bíceps'], s: ['Antebraços'] },
+      fases: ['Suba a barra até perto dos ombros', 'Desça devagar até esticar os braços'],
+      passos: [
+        'Fique de frente para a polia baixa e segure a barra com as palmas para cima.',
+        'Dê um pequeno passo para trás para o cabo ficar esticado.',
+        'Suba a barra dobrando os cotovelos, que ficam parados ao lado do corpo.',
+        'Desça devagar até esticar os braços.',
+      ],
+      dicas: ['O cabo mantém tensão constante, inclusive embaixo.', 'Dá para usar barra reta, barra W ou corda.'],
+      erros: ['Balançar o tronco.', 'Deixar os cotovelos irem para a frente.', 'Soltar o peso na descida.'],
+      scene: [P.rect(282, 200, 12, FLOOR - 200, 3), P.circ(270, 276, 6)],
+    },
+    {
+      id: 'rosca-inversa', nome: 'Rosca inversa', grupo: 'Braços', equip: 'Barra', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 2.5, load: 'barbell', plateR: 13, pose: rosca,
+      tempo: { a: 1.1, b: 1.7, h0: 0.2, h1: 0.4 },
+      musculos: { p: ['Antebraços', 'Bíceps'], s: [] },
+      fases: ['Suba a barra com as palmas para baixo', 'Desça devagar'],
+      passos: [
+        'Em pé, segure a barra com as palmas viradas para baixo, na largura dos ombros.',
+        'Suba a barra dobrando os cotovelos, sem mexer os braços.',
+        'Desça devagar até esticar os braços.',
+      ],
+      dicas: ['Fortalece o antebraço e o braquial, ajudando na pegada dos outros exercícios.', 'Use bem menos carga que na rosca direta.'],
+      erros: ['Dobrar os punhos para trás.', 'Balançar o corpo.', 'Carga pesada demais.'],
+      scene: [],
+    },
+    {
+      id: 'triceps-corda', nome: 'Tríceps na polia com corda', grupo: 'Braços', equip: 'Cabo', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 2.5, load: 'grip', cable: [262, 40], pose: tricepsPolia,
+      tempo: { a: 1.0, b: 1.5, h0: 0.2, h1: 0.4 },
+      musculos: { p: ['Tríceps'], s: ['Antebraços'] },
+      fases: ['Empurre a corda para baixo e abra as pontas', 'Volte até os antebraços passarem da horizontal'],
+      passos: [
+        'De frente para a polia alta, segure as pontas da corda com as palmas viradas para dentro.',
+        'Cole os cotovelos ao lado do corpo e incline o tronco só um pouco.',
+        'Empurre a corda para baixo e, no final, afaste as pontas para os lados.',
+        'Volte devagar sem tirar os cotovelos do lugar.',
+      ],
+      dicas: ['Abrir a corda embaixo aumenta a contração do tríceps.', 'Expire ao empurrar.'],
+      erros: ['Cotovelos saindo do corpo.', 'Usar o peso do corpo para empurrar.', 'Subir além do ponto, soltando a tensão.'],
+      scene: scene.cableRig(300, 40, [262, 40]),
+    },
+    {
+      id: 'rosca-punho', nome: 'Rosca de punho', grupo: 'Braços', equip: 'Barra', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 1, load: 'barbell', plateR: 11, pose: roscaPunho,
+      tempo: { a: 0.8, b: 1.2, h0: 0.2, h1: 0.3 },
+      musculos: { p: ['Antebraços'], s: [] },
+      fases: ['Suba a barra dobrando só os punhos', 'Desça devagar, deixando a barra rolar até os dedos'],
+      passos: [
+        'Sente no banco e apoie os antebraços nas coxas, com os punhos para fora dos joelhos e as palmas para cima.',
+        'Deixe a barra descer até a ponta dos dedos.',
+        'Feche a mão e suba a barra dobrando só os punhos.',
+        'Desça devagar e repita.',
+      ],
+      dicas: ['Melhora a pegada para levantamento terra, remadas e barra fixa.', 'Séries de 15 a 20 repetições funcionam bem.'],
+      erros: ['Tirar os antebraços das coxas.', 'Usar os braços no lugar dos punhos.', 'Carga pesada que encurta o movimento.'],
+      scene: scene.seat(130, 210, 238),
+    },
+
+    /* ----- pernas ----- */
+    {
+      id: 'mesa-flexora', view: [80, 120, 290], nome: 'Mesa flexora', grupo: 'Pernas', equip: 'Máquina', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 5, load: 'grip', pose: mesaFlexora, dyn: rollerDyn(1),
+      tempo: { a: 1.1, b: 1.6, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Posteriores de coxa'], s: ['Panturrilhas', 'Glúteos'] },
+      fases: ['Dobre os joelhos trazendo o rolo em direção ao glúteo', 'Volte devagar até quase esticar'],
+      passos: [
+        'Deite de bruços com os joelhos logo depois da ponta do banco e o rolo acima dos calcanhares.',
+        'Segure as alças e mantenha o quadril colado no banco.',
+        'Dobre os joelhos trazendo o rolo em direção ao glúteo.',
+        'Volte devagar até as pernas quase esticarem.',
+      ],
+      dicas: ['Apontar os dedos para a canela aumenta o trabalho da parte de trás da coxa.', 'Faça a volta em 2 a 3 segundos.'],
+      erros: ['Tirar o quadril do banco.', 'Joelho apoiado em cima do banco, em vez de logo depois dele.', 'Soltar o peso na volta.'],
+      scene: mesaScene,
+    },
+    {
+      id: 'avanco-caminhando', nome: 'Avanço caminhando', grupo: 'Pernas', equip: 'Halteres', nivel: 'Intermediário',
+      tipo: 'composto', medida: 'reps', inc: 2, load: 'dumbbell', pose: afundo,
+      tempo: { a: 1.4, b: 1.0, h0: 0.3, h1: 0.3 },
+      musculos: { p: ['Quadríceps', 'Glúteos'], s: ['Posteriores de coxa', 'Core', 'Panturrilhas'] },
+      fases: ['Dê um passo largo e desça o quadril', 'Suba e já leve a outra perna à frente'],
+      passos: [
+        'Em pé, um halter em cada mão.',
+        'Dê um passo largo à frente e desça até o joelho de trás quase tocar o chão.',
+        'Empurre com o pé da frente para subir e traga a perna de trás para o próximo passo.',
+        'Siga alternando as pernas, andando para a frente. Conte as repetições de cada perna.',
+      ],
+      dicas: ['Precisa de espaço livre: uns 10 metros bastam.', 'Tronco ereto e olhar para a frente ajudam no equilíbrio.'],
+      erros: ['Passos curtos, jogando o joelho muito à frente.', 'Bater o joelho no chão.', 'Pisar na mesma linha, perdendo o equilíbrio.'],
+      scene: [],
+    },
+    {
+      id: 'agachamento-smith', nome: 'Agachamento no Smith', grupo: 'Pernas', equip: 'Máquina', nivel: 'Iniciante',
+      tipo: 'composto', medida: 'reps', inc: 5, load: 'barbell', pose: smith,
+      tempo: { a: 1.8, b: 1.1, h0: 0.4, h1: 0.35 },
+      musculos: { p: ['Quadríceps', 'Glúteos'], s: ['Posteriores de coxa', 'Core'] },
+      fases: ['Desça empurrando o quadril para trás', 'Suba empurrando o chão'],
+      passos: [
+        'Apoie a barra do Smith no alto das costas e solte a trava girando a barra.',
+        'Pés um pouco à frente da linha da barra, na largura dos ombros.',
+        'Desça até as coxas ficarem paralelas ao chão, com a coluna reta.',
+        'Suba empurrando o chão e trave a barra no final da série.',
+      ],
+      dicas: ['O trilho dá segurança para treinar pesado sem parceiro.', 'Pés mais à frente trabalham mais glúteos; mais embaixo da barra, mais quadríceps.'],
+      erros: ['Pés exatamente embaixo da barra, forçando o joelho.', 'Calcanhares saindo do chão.', 'Esquecer de destravar ou travar a barra.'],
+      scene: smithScene,
+    },
+    {
+      id: 'coice-gluteo-polia', nome: 'Coice de glúteo na polia', grupo: 'Pernas', equip: 'Cabo', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 2.5, load: 'grip', pose: coicePolia, dyn: coiceDyn,
+      tempo: { a: 1.0, b: 1.5, h0: 0.3, h1: 0.5 },
+      musculos: { p: ['Glúteos'], s: ['Posteriores de coxa', 'Core'] },
+      fases: ['Leve a perna para trás e para cima', 'Volte devagar sem apoiar o pé'],
+      passos: [
+        'Prenda a tornozeleira na polia baixa e fique de frente para a máquina, segurando nela.',
+        'Incline levemente o tronco e firme o abdômen.',
+        'Leve a perna para trás, com o joelho quase esticado, até contrair o glúteo.',
+        'Volte devagar. Complete as repetições e troque de perna.',
+      ],
+      dicas: ['Segure 1 segundo no alto para sentir o glúteo.', 'O movimento é curto: não precisa subir muito a perna.'],
+      erros: ['Arquear a lombar para subir mais.', 'Girar o quadril para o lado.', 'Usar impulso.'],
+      scene: [P.rect(304, 110, 12, FLOOR - 110, 3), P.circ(300, 278, 6)],
+    },
+    {
+      id: 'panturrilha-leg-press', view: [70, 100, 300], nome: 'Panturrilha no leg press', grupo: 'Pernas', equip: 'Máquina', nivel: 'Iniciante',
+      tipo: 'isolado', medida: 'reps', inc: 10, load: null, pose: panturrilhaLegPress, dyn: legPressDyn,
+      tempo: { a: 0.9, b: 1.3, h0: 0.4, h1: 0.6 },
+      musculos: { p: ['Panturrilhas'], s: [] },
+      fases: ['Empurre a plataforma com a ponta dos pés', 'Volte até alongar a panturrilha'],
+      passos: [
+        'Sente no leg press e apoie só a ponta dos pés na parte de baixo da plataforma.',
+        'Estique as pernas sem travar os joelhos e mantenha as travas de segurança fechadas.',
+        'Empurre a plataforma esticando os tornozelos o máximo que conseguir.',
+        'Volte devagar até sentir alongar a panturrilha.',
+      ],
+      dicas: ['Faça a amplitude toda: alongar bem embaixo é o que mais conta.', 'Mantenha os joelhos parados durante a série.'],
+      erros: ['Dobrar os joelhos para ajudar.', 'Movimento curto e rápido.', 'Abrir as travas de segurança.'],
+      scene: [].concat([P.line(130, 288, 228, 196, 'eql'), P.line(150, 260, 140, FLOOR, 'eql')], scene.pad(122, 250, 150, 196), scene.pad(140, 254, 200, 254)),
+    },
+
+    /* ----- core ----- */
+    {
+      id: 'abdominal-polia', nome: 'Abdominal na polia', grupo: 'Core', equip: 'Cabo', nivel: 'Intermediário',
+      tipo: 'core', medida: 'reps', inc: 2.5, load: 'grip', cable: [250, 40], pose: abdominalPolia,
+      tempo: { a: 1.1, b: 1.5, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Abdômen'], s: ['Core'] },
+      fases: ['Enrole o tronco levando os cotovelos aos joelhos', 'Volte devagar, alongando o abdômen'],
+      passos: [
+        'Ajoelhe de frente para a polia alta e segure a corda ao lado da cabeça.',
+        'Mantenha o quadril parado, mais ou menos em cima dos joelhos.',
+        'Enrole o tronco para baixo, como se quisesse encostar os cotovelos nos joelhos.',
+        'Volte devagar até o tronco ficar quase ereto.',
+      ],
+      dicas: ['Pense em aproximar as costelas do quadril, não em descer o quadril.', 'Expire forte ao descer.'],
+      erros: ['Sentar nos calcanhares em vez de enrolar o tronco.', 'Puxar com os braços.', 'Carga tão pesada que o quadril se mexe.'],
+      scene: [].concat(scene.cableRig(290, 40, [250, 40]), scene.mat(100, 270)),
+    },
+    {
+      id: 'abdominal-infra', view: [80, 120, 270], nome: 'Abdominal infra', grupo: 'Core', equip: 'Peso do corpo', nivel: 'Iniciante',
+      tipo: 'core', medida: 'reps', inc: 0, load: null, pose: abdominalInfra,
+      tempo: { a: 1.1, b: 1.5, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Abdômen'], s: ['Core'] },
+      fases: ['Traga os joelhos ao peito tirando o quadril do chão', 'Desça devagar'],
+      passos: [
+        'Deite de costas, mãos ao lado do corpo e joelhos dobrados no alto.',
+        'Contraia o abdômen e traga os joelhos em direção ao peito, tirando o quadril um pouco do chão.',
+        'Desça devagar, sem deixar a lombar sair do chão.',
+      ],
+      dicas: ['O quadril sobe pouco: o movimento vem do abdômen, não do impulso das pernas.', 'Mãos apoiadas no chão ajudam no equilíbrio.'],
+      erros: ['Balançar as pernas para ganhar impulso.', 'Arquear a lombar na descida.', 'Prender a respiração.'],
+      scene: scene.mat(90, 320),
+    },
+    {
+      id: 'dead-bug', view: [80, 120, 270], nome: 'Dead bug', grupo: 'Core', equip: 'Peso do corpo', nivel: 'Iniciante',
+      tipo: 'core', medida: 'reps', inc: 0, load: null, pose: deadBug,
+      tempo: { a: 1.4, b: 1.4, h0: 0.3, h1: 0.4 },
+      musculos: { p: ['Core', 'Abdômen'], s: ['Lombar'] },
+      fases: ['Estique um braço e a perna oposta', 'Volte e troque de lado'],
+      passos: [
+        'Deite de costas com os braços apontando para o teto e os joelhos dobrados a 90°, acima do quadril.',
+        'Cole a lombar no chão e firme o abdômen.',
+        'Estique devagar um braço para trás e a perna oposta para a frente, sem encostar no chão.',
+        'Volte ao centro e troque de lado.',
+      ],
+      dicas: ['Se a lombar sair do chão, diminua a distância das pernas.', 'Ótimo para quem sente dor lombar com abdominais comuns.'],
+      erros: ['Arquear a lombar.', 'Fazer rápido demais.', 'Esticar braço e perna do mesmo lado.'],
+      scene: scene.mat(90, 320),
+    },
+    {
+      id: 'roda-abdominal', nome: 'Roda abdominal', grupo: 'Core', equip: 'Peso do corpo', nivel: 'Avançado',
+      tipo: 'core', medida: 'reps', inc: 0, load: 'grip', pose: rodaAbdominal, dyn: wheelDyn,
+      tempo: { a: 1.6, b: 1.3, h0: 0.3, h1: 0.3 },
+      musculos: { p: ['Abdômen', 'Core'], s: ['Dorsais', 'Deltoides', 'Tríceps'] },
+      fases: ['Role a roda para a frente com o abdômen firme', 'Puxe de volta com o abdômen'],
+      passos: [
+        'Ajoelhe num colchonete e segure a roda embaixo dos ombros.',
+        'Contraia o abdômen e os glúteos, com a coluna reta.',
+        'Role a roda para a frente devagar, até onde consegue sem arquear a lombar.',
+        'Puxe de volta usando o abdômen.',
+      ],
+      dicas: ['Comece com pouca distância e aumente semana a semana.', 'Rolar até uma parede ajuda a limitar a distância no começo.'],
+      erros: ['Deixar o quadril cair e a lombar arquear.', 'Ir longe demais logo no início.', 'Voltar puxando com o quadril para trás.'],
+      scene: scene.mat(100, 330),
+    },
+  ];
+  exercises.push(...v4);
+
   exercises.sort((a, b) => GROUPS_ORDER.indexOf(a.grupo) - GROUPS_ORDER.indexOf(b.grupo));
 
   /* ================= metas, séries e repetições recomendadas ================= */
@@ -1566,6 +2278,7 @@
     isolado: { hipertrofia: '3–4 × 10–15', forca: '3 × 6–10', emagrecimento: '3 × 15–20' },
     core: { hipertrofia: '3 × 12–20 (ou 30–60 s)', forca: '3–4 × 30–60 s', emagrecimento: '3 × 30–45 s' },
     cardio: { hipertrofia: '3 × 30–45 s', forca: '3 × 8–12', emagrecimento: '3–4 × 30–45 s' },
+    aerobico: { hipertrofia: '10–20 min leve, depois do treino', forca: '5–10 min de aquecimento', emagrecimento: '20–45 min moderado ou 15–20 min intervalado' },
   };
 
   /* ================= planos prontos ================= */

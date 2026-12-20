@@ -24,7 +24,7 @@
     return box;
   }
   const rangeTxt = (a, b) => (a === b ? String(a) : a + '–' + b);
-  const itemTxt = (it, ex) => `${it.sets} × ${rangeTxt(it.repMin, it.repMax)}${ex && ex.medida === 'seg' ? ' s' : ''} · desc. ${it.rest} s`;
+  const itemTxt = (it, ex) => ex && ex.medida === 'cardio' ? `${it.sets > 1 ? it.sets + ' × ' : ''}${rangeTxt(it.repMin, it.repMax)} min` : `${it.sets} × ${rangeTxt(it.repMin, it.repMax)}${ex && ex.medida === 'seg' ? ' s' : ''} · desc. ${it.rest} s`;
   const back = fallback => { if (history.length > 1) history.back(); else location.hash = fallback; };
   const backBar = (fallback, label) => h('button', { class: 'back', onclick: () => back(fallback) }, icon('back'), label || 'Voltar');
   const empty = (msg, href, label) => h('div', { class: 'page' }, h('p', { class: 'empty' }, msg), h('a', { class: 'btn primary', href }, label || 'Voltar'));
@@ -41,6 +41,7 @@
   function defaultItem(ex) {
     const seg = ex.medida === 'seg';
     const t = ex.tipo;
+    if (ex.medida === 'cardio') return { id: ST.uid(), ex: ex.id, sets: 1, repMin: 20, repMax: 30, rest: 0 };
     return {
       id: ST.uid(), ex: ex.id, sets: 3,
       repMin: seg ? 30 : t === 'isolado' ? 10 : 8,
@@ -301,7 +302,8 @@
       const b = ST.best(ex.id);
       const sec = h('section', { class: 'sec' }, h('h2', {}, 'Seu histórico'));
       const stats = h('div', { class: 'stats' });
-      if (ex.medida === 'seg') stats.append(stat('Melhor tempo', b.reps + ' s'));
+      if (ex.medida === 'cardio') { stats.append(stat('Maior tempo', b.reps + ' min')); if (b.kg > 0) stats.append(stat('Maior distância', fmt(b.kg) + ' km')); }
+      else if (ex.medida === 'seg') stats.append(stat('Melhor tempo', b.reps + ' s'));
       else if (b.kg > 0) stats.append(stat('Maior carga', fmt(b.kg) + ' kg'), stat('1RM estimado', fmt(b.est) + ' kg'));
       else stats.append(stat('Mais repetições', String(b.reps)));
       stats.append(stat('Treinos', String(hist.length)));
@@ -310,10 +312,10 @@
         || ST.get().plans.flatMap(p => p.treinos.flatMap(t => t.itens)).find(i => i.ex === ex.id);
       if (item) {
         const sg = ST.suggest(ex.id, item.repMin, item.repMax);
-        const goal = ex.medida === 'seg' ? `${sg.reps} s` : `${sg.kg > 0 ? fmt(sg.kg) + ' kg × ' : ''}${sg.reps}`;
+        const goal = ex.medida === 'cardio' ? `${sg.reps} min` : ex.medida === 'seg' ? `${sg.reps} s` : `${sg.kg > 0 ? fmt(sg.kg) + ' kg × ' : ''}${sg.reps}`;
         sec.append(h('p', { class: 'hint acc' }, h('span', {}, 'Próxima meta'), h('strong', {}, goal), sg.note ? h('em', {}, sg.note) : null));
       }
-      if (hist.length > 1 && ex.medida !== 'seg') {
+      if (hist.length > 1 && ex.medida !== 'seg' && ex.medida !== 'cardio') {
         const pts = hist.slice(0, 20).reverse().map(x => ({ label: shortDate(x.date), y: histMetric(x, 'est') }));
         const host = h('div', { class: 'chart-host' });
         sec.append(host); CH.line(host, pts, { unit: pts.some(p => p.y > 0) && b.kg > 0 ? 'kg' : 'rep.', aria: 'Evolução de ' + ex.nome });
@@ -343,7 +345,7 @@
   }
 
   const stat = (label, value) => h('div', { class: 'stat' }, h('strong', {}, value), h('span', { class: 'muted small' }, label));
-  const setsText = (sets, ex) => sets.map(s => (ex && ex.medida === 'seg' ? s.reps + ' s' : (s.kg > 0 ? fmt(s.kg) + '×' : '') + s.reps)).join(' · ');
+  const setsText = (sets, ex) => sets.map(s => (ex && ex.medida === 'cardio' ? s.reps + ' min' + (s.kg > 0 ? ' · ' + fmt(s.kg) + ' km' : '') : ex && ex.medida === 'seg' ? s.reps + ' s' : (s.kg > 0 ? fmt(s.kg) + '×' : '') + s.reps)).join(' · ');
   function histMetric(entry, kind) {
     const hasKg = entry.sets.some(s => s.kg > 0);
     if (!hasKg) return Math.max.apply(null, entry.sets.map(s => s.reps));
@@ -370,7 +372,7 @@
     const nome = h('input', { class: 'input', type: 'text', value: d.nome, maxlength: '60', placeholder: 'Ex.: Leg press 45°', 'aria-label': 'Nome', autofocus: true });
     const grupo = sel(D.GROUPS, d.grupo, 'Grupo muscular');
     const equip = sel(['Máquina', 'Barra', 'Halteres', 'Cabo', 'Kettlebell', 'Peso do corpo', 'Elástico', 'Outro'], d.equip, 'Equipamento');
-    const medida = h('select', { class: 'input', 'aria-label': 'Medida' }, h('option', { value: 'reps', selected: d.medida === 'reps' }, 'Repetições (com carga)'), h('option', { value: 'seg', selected: d.medida === 'seg' }, 'Tempo (segundos)'));
+    const medida = h('select', { class: 'input', 'aria-label': 'Medida' }, h('option', { value: 'reps', selected: d.medida === 'reps' }, 'Repetições (com carga)'), h('option', { value: 'seg', selected: d.medida === 'seg' }, 'Tempo (segundos)'), h('option', { value: 'cardio', selected: d.medida === 'cardio' }, 'Cardio (minutos e distância)'));
     const link = h('input', { class: 'input', type: 'url', value: d.link || '', placeholder: 'https://… (opcional)', 'aria-label': 'Link de vídeo' });
     const notas = h('textarea', { class: 'input', rows: '3', placeholder: 'Anotações: ajuste do banco, pegada, etc. (opcional)', 'aria-label': 'Anotações' }, d.notas || '');
     const field = (label, el) => h('label', { class: 'field' }, h('span', {}, label), el);
@@ -492,7 +494,7 @@
     t.itens.forEach((it, i) => {
       const ex = ST.exById(it.ex);
       if (!ex) return;
-      const seg = ex.medida === 'seg';
+      const seg = ex.medida === 'seg', car = ex.medida === 'cardio';
       const move = d => () => { const j = i + d; if (j < 0 || j >= t.itens.length) return; [t.itens[i], t.itens[j]] = [t.itens[j], t.itens[i]]; ST.commit(); rerender(); };
       ul.append(h('li', { class: 'item' },
         h('div', { class: 'item-top' },
@@ -503,8 +505,8 @@
             h('button', { class: 'icon-btn sm', 'aria-label': 'Remover ' + ex.nome, onclick: () => { t.itens.splice(i, 1); ST.commit(); rerender(); } }, icon('close')))),
         h('div', { class: 'nfs' },
           numField('Séries', it.sets, 1, 12, v => { it.sets = v; ST.commit(); }),
-          numField(seg ? 'Tempo mín.' : 'Reps mín.', it.repMin, 1, 999, v => { it.repMin = v; if (it.repMax < v) it.repMax = v; ST.commit(); rerender(); }, seg ? 's' : ''),
-          numField(seg ? 'Tempo máx.' : 'Reps máx.', it.repMax, 1, 999, v => { it.repMax = v; if (it.repMin > v) it.repMin = v; ST.commit(); rerender(); }, seg ? 's' : ''),
+          numField(car ? 'Min. mín.' : seg ? 'Tempo mín.' : 'Reps mín.', it.repMin, 1, 999, v => { it.repMin = v; if (it.repMax < v) it.repMax = v; ST.commit(); rerender(); }, car ? 'min' : seg ? 's' : ''),
+          numField(car ? 'Min. máx.' : seg ? 'Tempo máx.' : 'Reps máx.', it.repMax, 1, 999, v => { it.repMax = v; if (it.repMin > v) it.repMin = v; ST.commit(); rerender(); }, car ? 'min' : seg ? 's' : ''),
           numField('Descanso', it.rest, 0, 900, v => { it.rest = v; ST.commit(); }, 's'))));
     });
     card.append(ul, h('div', { class: 'btn-row' },
@@ -581,12 +583,13 @@
       const host = h('div', { class: 'chart-host' }), info = h('p', { class: 'muted small' });
       const draw = () => {
         const ex = ST.exById(progEx), hist = ST.history(progEx).slice(0, 30).reverse();
-        const kgBased = hist.some(x => x.sets.some(y => y.kg > 0)) && ex.medida !== 'seg';
+        const car = ex.medida === 'cardio';
+        const kgBased = hist.some(x => x.sets.some(y => y.kg > 0)) && ex.medida !== 'seg' && !car;
         seg.hidden = !kgBased;
-        const pts = hist.map(x => ({ label: shortDate(x.date), y: histMetric(x, progMetric) }));
-        CH.line(host, pts, { unit: kgBased ? 'kg' : ex.medida === 'seg' ? 's' : 'rep.', aria: 'Evolução de ' + ex.nome });
+        const pts = hist.map(x => ({ label: shortDate(x.date), y: car ? Math.max.apply(null, x.sets.map(z => z.reps)) : histMetric(x, progMetric) }));
+        CH.line(host, pts, { unit: car ? 'min' : kgBased ? 'kg' : ex.medida === 'seg' ? 's' : 'rep.', aria: 'Evolução de ' + ex.nome });
         const b = ST.best(progEx);
-        info.textContent = ex.medida === 'seg' ? `Melhor tempo: ${b.reps} s` : kgBased ? `Maior carga: ${fmt(b.kg)} kg · melhor série: ${fmt(b.estSet.kg)} kg × ${b.estSet.reps} (1RM ≈ ${fmt(b.est)} kg)` : `Mais repetições: ${b.reps}`;
+        info.textContent = car ? `Maior tempo: ${b.reps} min` + (b.kg > 0 ? ` · maior distância: ${fmt(b.kg)} km` : '') : ex.medida === 'seg' ? `Melhor tempo: ${b.reps} s` : kgBased ? `Maior carga: ${fmt(b.kg)} kg · melhor série: ${fmt(b.estSet.kg)} kg × ${b.estSet.reps} (1RM ≈ ${fmt(b.est)} kg)` : `Mais repetições: ${b.reps}`;
       };
       card.append(sel, seg, host, info);
       draw();
@@ -731,7 +734,7 @@
     wkRoot.replaceChildren();
     c.idx = Math.min(Math.max(0, c.idx), c.entries.length - 1);
     const e = c.entries[c.idx], ex = ST.exById(e.ex);
-    const seg = e.medida === 'seg';
+    const seg = e.medida === 'seg', car = e.medida === 'cardio';
 
     wkRoot.append(h('header', { class: 'wk-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Sair do treino', onclick: exitFlow }, icon('close')),
@@ -745,7 +748,8 @@
         return h('button', { class: 'step ' + st + (i === c.idx ? ' on' : ''), 'aria-current': i === c.idx ? 'step' : null, 'aria-label': (exx ? exx.nome : 'Exercício') + ': ' + n + ' de ' + x.sets.length + ' séries', onclick: () => { c.idx = i; ST.commit(); drawWorkout(); window.scrollTo(0, 0); } }, String(i + 1));
       }),
       h('button', { class: 'step add', 'aria-label': 'Adicionar exercício ao treino', onclick: () => pickExercise(nx => {
-        c.entries.push(ST.makeEntry({ ex: nx.id, sets: 3, repMin: defaultItem(nx).repMin, repMax: defaultItem(nx).repMax, rest: s.settings.rest }));
+        const di = defaultItem(nx), car = nx.medida === 'cardio';
+        c.entries.push(ST.makeEntry({ ex: nx.id, sets: car ? 1 : 3, repMin: di.repMin, repMax: di.repMax, rest: car ? 0 : s.settings.rest }));
         c.idx = c.entries.length - 1; ST.commit(); drawWorkout(); window.scrollTo(0, 0);
       }, 'Adicionar ao treino de hoje') }, icon('plus'))));
 
@@ -759,22 +763,22 @@
     }
     body.append(h('div', { class: 'wk-ex' },
       h('h2', {}, ex ? ex.nome : 'Exercício removido'),
-      h('p', { class: 'muted' }, `${e.sets.length} séries · ${rangeTxt(e.repMin, e.repMax)}${seg ? ' s' : ' reps'} · descanso ${e.rest} s`)));
+      h('p', { class: 'muted' }, car ? `${rangeTxt(e.repMin, e.repMax)} min${e.sets.length > 1 ? ' · ' + e.sets.length + ' blocos' : ''}` : `${e.sets.length} séries · ${rangeTxt(e.repMin, e.repMax)}${seg ? ' s' : ' reps'} · descanso ${e.rest} s`)));
 
     const last = ST.lastPerf(e.ex);
     body.append(h('div', { class: 'hints' },
       h('p', { class: 'hint' }, h('span', {}, 'Última vez'), h('strong', {}, last ? `${relDay(last.date)}: ${setsText(last.sets, ex)}` : 'sem registro')),
-      h('p', { class: 'hint acc' }, h('span', {}, 'Meta de hoje'), h('strong', {}, seg ? `${e.sug.reps} s` : `${e.sug.kg > 0 ? fmt(e.sug.kg) + ' kg × ' : ''}${e.sug.reps}`), e.sug.note ? h('em', {}, e.sug.note) : null),
+      h('p', { class: 'hint acc' }, h('span', {}, 'Meta de hoje'), h('strong', {}, car ? `${e.sug.reps} min` + (e.sug.kg > 0 ? ` · ${fmt(e.sug.kg)} km` : '') : seg ? `${e.sug.reps} s` : `${e.sug.kg > 0 ? fmt(e.sug.kg) + ' kg × ' : ''}${e.sug.reps}`), e.sug.note ? h('em', {}, e.sug.note) : null),
       warmupHint(c, e, ex),
       ex && ex.load === 'barbell' ? h('button', { class: 'btn ghost sm', onclick: () => plateSheet(e.sets.find(x => !x.done) ? e.sets.find(x => !x.done).kg : e.sug.kg) }, icon('dumbbell'), 'Quais anilhas colocar?') : null));
 
     const sets = h('div', { class: 'sets', role: 'group', 'aria-label': 'Séries' });
-    sets.append(h('div', { class: 'set head' }, h('span', {}, 'Série'), h('span', {}, seg ? '' : 'Carga (kg)'), h('span', {}, seg ? 'Tempo (s)' : 'Reps'), h('span', {}, '')));
+    sets.append(h('div', { class: 'set head' }, h('span', {}, car ? 'Bloco' : 'Série'), h('span', {}, seg ? '' : car ? 'Distância (km)' : 'Carga (kg)'), h('span', {}, seg ? 'Tempo (s)' : car ? 'Tempo (min)' : 'Reps'), h('span', {}, '')));
     e.sets.forEach((st, i) => {
       const row = h('div', { class: 'set' + (st.done ? ' done' : '') }, h('span', { class: 'set-n' }, String(i + 1)));
       if (seg) row.append(h('span', { class: 'set-gap' }));
-      else row.append(stepper({ value: st.kg, step: ex && ex.inc ? Math.min(ex.inc, 2.5) : 2.5, min: 0, max: 999, decimal: true, label: 'Carga da série ' + (i + 1), cls: 'kg', onChange: v => { carry(e, i, 'kg', v, sets); st.kg = v; ST.commit(); } }));
-      row.append(stepper({ value: st.reps, step: seg ? 5 : 1, min: 0, max: 999, label: (seg ? 'Segundos' : 'Repetições') + ' da série ' + (i + 1), cls: 'rp', onChange: v => { carry(e, i, 'reps', v, sets); st.reps = v; ST.commit(); } }));
+      else row.append(stepper({ value: st.kg, step: car ? 0.1 : ex && ex.inc ? Math.min(ex.inc, 2.5) : 2.5, min: 0, max: 999, decimal: true, label: (car ? 'Distância em km do bloco ' : 'Carga da série ') + (i + 1), cls: 'kg', onChange: v => { carry(e, i, 'kg', v, sets); st.kg = v; ST.commit(); } }));
+      row.append(stepper({ value: st.reps, step: seg ? 5 : 1, min: 0, max: 999, label: (seg ? 'Segundos' : car ? 'Minutos' : 'Repetições') + ' da série ' + (i + 1), cls: 'rp', onChange: v => { carry(e, i, 'reps', v, sets); st.reps = v; ST.commit(); } }));
       row.append(h('button', { class: 'check' + (st.done ? ' on' : ''), 'aria-pressed': String(!!st.done), 'aria-label': (st.done ? 'Desmarcar' : 'Concluir') + ' série ' + (i + 1), onclick: () => toggleSet(e, i) }, icon('check')));
       sets.append(row);
     });

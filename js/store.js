@@ -69,7 +69,7 @@
 
   const e1rm = (kg, reps) => (kg > 0 && reps > 0 ? kg * (1 + reps / 30) : 0);
   const doneSets = sess => sess.entries.flatMap(e => e.sets.filter(s => s.done));
-  const volume = sess => doneSets(sess).reduce((a, s) => a + (s.kg || 0) * (s.reps || 0), 0);
+  const volume = sess => sess.entries.filter(e => e.medida !== 'cardio').flatMap(e => e.sets.filter(s => s.done)).reduce((a, s) => a + (s.kg || 0) * (s.reps || 0), 0);
 
   function startOfWeek(d) {
     const x = new Date(d);
@@ -111,8 +111,13 @@
   function suggest(exId, repMin, repMax) {
     const ex = exById(exId) || {};
     const last = lastPerf(exId);
-    if (!last) return { kg: 0, reps: repMin, first: true, note: 'Primeira vez: comece leve e anote a carga.' };
+    if (!last) return { kg: 0, reps: repMin, first: true, note: ex.medida === 'cardio' ? 'Primeira vez: anote o tempo e, se a máquina mostrar, a distância.' : 'Primeira vez: comece leve e anote a carga.' };
     const sets = last.sets;
+    if (ex.medida === 'cardio') {
+      const minR = Math.max.apply(null, sets.map(s => s.reps)), km = Math.max.apply(null, sets.map(s => s.kg || 0));
+      if (minR >= repMax) return { kg: km, reps: repMax, note: 'Tempo da meta batido! Agora tente ir um pouco mais longe no mesmo tempo.' };
+      return { kg: km, reps: Math.min(repMax, Math.max(repMin, minR + 2)), note: 'Tente alguns minutos a mais que da última vez.' };
+    }
     if (ex.medida === 'seg') {
       const minR = Math.min.apply(null, sets.map(s => s.reps));
       if (minR >= repMax) return { kg: 0, reps: repMax, note: 'Meta batida! Aumente a dificuldade ou o tempo.' };
@@ -174,7 +179,11 @@
     entries.forEach(e => {
       const prev = best(e.ex), hadPrev = history(e.ex).length > 0;
       if (!hadPrev) return;
-      if (e.medida === 'seg' || !e.sets.some(s => s.kg > 0)) {
+      if (e.medida === 'cardio') {
+        const m = Math.max.apply(null, e.sets.map(s => s.reps)), km = Math.max.apply(null, e.sets.map(s => s.kg));
+        if (km > prev.kg && km > 0) prs.push({ ex: e.ex, text: String(km).replace('.', ',') + ' km' });
+        else if (m > prev.reps) prs.push({ ex: e.ex, text: m + ' min' });
+      } else if (e.medida === 'seg' || !e.sets.some(s => s.kg > 0)) {
         const m = Math.max.apply(null, e.sets.map(s => s.reps));
         if (m > prev.reps) prs.push({ ex: e.ex, text: m + (e.medida === 'seg' ? ' s' : ' repetições') });
       } else {
