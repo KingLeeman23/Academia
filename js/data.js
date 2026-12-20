@@ -17,6 +17,12 @@
     return { hand: at(4, -6), el: at(-26, -22) };
   }
 
+  // braços cruzados no peito: cotovelo junto à frente do peito e mão no ombro oposto
+  function bracosCruzados(b) {
+    const at = (a, c) => [b.sh[0] + b.u[0] * a + b.n[0] * c, b.sh[1] + b.u[1] * a + b.n[1] * c];
+    return { el: at(-30, 16), hand: at(2, 10) };
+  }
+
   function agachamento(p) {
     const hip = vlerp([214, 185], [186, 238], p), torso = lerp(3, 40, p);
     const b = B(hip, torso);
@@ -104,7 +110,7 @@
     const hip = [222, 273], torso = lerp(-90, -50, p), hd = lerp(0, 14, p);
     const b = B(hip, torso), hv = E.dir(torso + hd), hn = E.norm(torso + hd);
     const head = [b.sh[0] + hv[0] * DIM.NECK, b.sh[1] + hv[1] * DIM.NECK];
-    return { hip, torso, hd, hand: [b.sh[0] + b.n[0] * 15 - b.u[0] * 14, b.sh[1] + b.n[1] * 15 - b.u[1] * 14], fh: [-3, 0], eb: 1, foot: [286, ANKLE, 0], ff: [-6, 0] };
+    return { hip, torso, hd, ...bracosCruzados(b), fh: [-3, 0], eb: 1, foot: [286, ANKLE, 0], ff: [-6, 0] };
   }
 
   function mountainClimber(p) {
@@ -413,8 +419,7 @@
   function hiperextensao(p) {
     const ft = [140, 250], hip = [ft[0] + 101 * 0.707, ft[1] - 101 * 0.707], torso = lerp(132, 45, p);
     const b = B(hip, torso);
-    const hand = [b.sh[0] + b.n[0] * 12 - b.u[0] * 12, b.sh[1] + b.n[1] * 12 - b.u[1] * 12];
-    return { hip, torso, hd: lerp(-20, 0, p), hand, fh: [-3, 0], eb: -1, foot: [ft[0], ft[1], 45], ff: [-4, 0] };
+    return { hip, torso, hd: lerp(-20, 0, p), ...bracosCruzados(b), fh: [-3, 0], eb: -1, foot: [ft[0], ft[1], 45], ff: [-4, 0] };
   }
 
   function pullover(p) {
