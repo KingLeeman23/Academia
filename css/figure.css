@@ -1,0 +1,64 @@
+/* Estilo do boneco animado e dos equipamentos (usa variáveis de tema) */
+.fig {
+  --f-skin: var(--fig-skin, #dde3ef);       --f-skin-far: var(--fig-skin-far, #8d97ad);
+  --f-shirt: var(--fig-shirt, #6f7c9a);     --f-shirt-far: var(--fig-shirt-far, #55617c);
+  --f-shorts: var(--fig-shorts, #3a4357);   --f-shorts-far: var(--fig-shorts-far, #2c3444);
+  --f-p: var(--fig-p, #ff5a36);             --f-p-far: var(--fig-p-far, #b8401f);
+  --f-s: var(--fig-s, #ffa24c);             --f-s-far: var(--fig-s-far, #b9742f);
+  width: 100%; height: 100%; display: block;
+}
+.fig .floor { stroke: var(--fig-floor, #343b49); stroke-width: 2; stroke-linecap: round; }
+
+.fig .eq { fill: var(--fig-eq, #2c323f); stroke: var(--fig-eq-line, #465065); stroke-width: 1.5; }
+.fig .eql { stroke: var(--fig-eq-line, #465065); stroke-width: 5; stroke-linecap: round; }
+.fig .bar { stroke: var(--fig-bar, #8a93a8); stroke-width: 6; stroke-linecap: round; }
+.fig .mat { fill: var(--fig-mat, #23506f); stroke: #3b7399; stroke-width: 1; }
+.fig .cab { stroke: var(--fig-cable, #8a93a8); stroke-width: 1.6; }
+
+/* segmentos: pele por padrão; camiseta no tronco e braço; bermuda na coxa */
+.fig .seg { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke: var(--f-skin); }
+.fig .seg.torso, .fig .seg.uarm { stroke: var(--f-shirt); }
+.fig .seg.thigh { stroke: var(--f-shorts); }
+.fig .seg.far { stroke: var(--f-skin-far); }
+.fig .seg.far.uarm { stroke: var(--f-shirt-far); }
+.fig .seg.far.thigh { stroke: var(--f-shorts-far); }
+.fig .seg.hp { stroke: var(--f-p); }
+.fig .seg.hs { stroke: var(--f-s); }
+.fig .seg.far.hp { stroke: var(--f-p-far); }
+.fig .seg.far.hs { stroke: var(--f-s-far); }
+
+.fig .thigh { stroke-width: 15; }
+.fig .shin { stroke-width: 12; }
+.fig .uarm { stroke-width: 11; }
+.fig .farm { stroke-width: 9; }
+.fig .torso { stroke-width: 25; }
+.fig .neck { stroke-width: 9; }
+.fig .seg.foot { stroke-width: 8; stroke: var(--fig-shoe, #f4f6fa); }
+.fig .seg.foot.far { stroke: var(--fig-shoe-far, #a3acc0); }
+
+.fig .head { fill: var(--fig-head, #e9edf5); }
+.fig .hand { fill: var(--f-skin); }
+.fig .hand.far { fill: var(--f-skin-far); }
+
+.fig .ov { opacity: .96; }
+.fig .ov.hp { fill: var(--f-p); }
+.fig .ov.hs { fill: var(--f-s); }
+
+.fig .plate { fill: var(--fig-plate, #1b1f27); stroke: var(--fig-plate-line, #8c97ad); stroke-width: 3; fill-opacity: .9; }
+.fig .plate.far { fill-opacity: .6; }
+.fig .plate.kbell { fill: #39425a; fill-opacity: 1; }
+.fig .hub { fill: var(--fig-plate-line, #8c97ad); }
+.fig .kbh { stroke: var(--fig-plate-line, #8c97ad); stroke-width: 4; stroke-linecap: round; }
+
+/* estofado (encosto, apoio) e peças que se movem com o corpo */
+.fig .pad { stroke: var(--fig-eq, #2c323f); stroke-width: 13; stroke-linecap: round; }
+.fig .padl { stroke: var(--fig-eq-line, #465065); stroke-width: 15; stroke-linecap: round; }
+.fig .roll { fill: var(--fig-eq-line, #465065); stroke: var(--fig-eq, #2c323f); stroke-width: 2; }
+
+/* vista de frente */
+.fig .ftorso { fill: var(--f-shirt); stroke: var(--f-shirt); stroke-width: 12; stroke-linejoin: round; }
+.fig .hair { fill: var(--fig-hair, #3a4357); }
+.fig .seg.trap { stroke-width: 7; }
+.fig .seg.trap:not(.hp):not(.hs) { stroke: var(--f-shirt); }
+.fig .platef { stroke: var(--fig-plate-line, #8c97ad); stroke-width: 9; stroke-linecap: round; }
+.fig .rope { fill: none; stroke: var(--fig-cable, #c9d0de); stroke-width: 2.2; }
