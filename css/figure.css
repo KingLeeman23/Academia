@@ -15,28 +15,35 @@
 .fig .mat { fill: var(--fig-mat, #23506f); stroke: #3b7399; stroke-width: 1; }
 .fig .cab { stroke: var(--fig-cable, #8a93a8); stroke-width: 1.6; }
 
-/* segmentos: pele por padrão; camiseta no tronco e braço; bermuda na coxa */
-.fig .seg { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke: var(--f-skin); }
-.fig .seg.torso, .fig .seg.uarm { stroke: var(--f-shirt); }
-.fig .seg.thigh { stroke: var(--f-shorts); }
-.fig .seg.far { stroke: var(--f-skin-far); }
-.fig .seg.far.uarm { stroke: var(--f-shirt-far); }
-.fig .seg.far.thigh { stroke: var(--f-shorts-far); }
-.fig .seg.hp { stroke: var(--f-p); }
-.fig .seg.hs { stroke: var(--f-s); }
-.fig .seg.far.hp { stroke: var(--f-p-far); }
-.fig .seg.far.hs { stroke: var(--f-s-far); }
+/* corpo: membros desenhados como formas (cor via "color") */
+.fig .seg { color: var(--f-skin); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.fig .seg.limb { fill: currentColor; stroke: rgba(8, 10, 16, .35); stroke-width: 1; }
+.fig .seg.uarm { color: var(--f-skin); }
+.fig .seg.thigh { color: var(--f-shorts); }
+.fig .seg.far { color: var(--f-skin-far); }
+.fig .seg.far.thigh { color: var(--f-shorts-far); }
+.fig .seg.hp { color: var(--f-p); }
+.fig .seg.hs { color: var(--f-s); }
+.fig .seg.far.hp { color: var(--f-p-far); }
+.fig .seg.far.hs { color: var(--f-s-far); }
+.fig .seg:not(.limb).thigh { stroke-width: 15; }
+.fig .seg:not(.limb).shin { stroke-width: 12; }
+.fig .seg:not(.limb).uarm { stroke-width: 11; }
+.fig .seg:not(.limb).farm { stroke-width: 9; }
+.fig .seg:not(.limb).neck { stroke-width: 9; }
+.fig .seg:not(.limb).foot { stroke-width: 8; color: var(--fig-shoe, #f4f6fa); }
 
-.fig .thigh { stroke-width: 15; }
-.fig .shin { stroke-width: 12; }
-.fig .uarm { stroke-width: 11; }
-.fig .farm { stroke-width: 9; }
-.fig .torso { stroke-width: 25; }
-.fig .neck { stroke-width: 9; }
-.fig .seg.foot { stroke-width: 8; stroke: var(--fig-shoe, #f4f6fa); }
-.fig .seg.foot.far { stroke: var(--fig-shoe-far, #a3acc0); }
+.fig .body { stroke-linejoin: round; stroke-width: 0.8; }
+.fig .torso { fill: var(--f-shirt); stroke: var(--fig-shirt-line, #5d6987); }
+.fig .shorts { fill: var(--f-shorts); stroke: rgba(8, 10, 16, .35); }
+.fig .shoe { fill: var(--fig-shoe, #f4f6fa); stroke: #c9cfdb; stroke-width: 0.8; }
+.fig .shoe.far { fill: var(--fig-shoe-far, #a3acc0); stroke: #8790a5; }
+.fig .sole { stroke: var(--fig-sole, #ff7a4d); stroke-width: 2.4; stroke-linecap: round; fill: none; }
 
-.fig .head { fill: var(--fig-head, #e9edf5); }
+.fig .head { fill: var(--fig-head, #e9edf5); stroke: rgba(8, 10, 16, .25); stroke-width: .8; }
+.fig .hair { fill: var(--fig-hair, #2e3546); }
+.fig .ear { fill: var(--fig-ear, #cfd6e3); }
+.fig .eye { fill: #232a38; }
 .fig .hand { fill: var(--f-skin); }
 .fig .hand.far { fill: var(--f-skin-far); }
 
@@ -59,6 +66,6 @@
 .fig .ftorso { fill: var(--f-shirt); stroke: var(--f-shirt); stroke-width: 12; stroke-linejoin: round; }
 .fig .hair { fill: var(--fig-hair, #3a4357); }
 .fig .seg.trap { stroke-width: 7; }
-.fig .seg.trap:not(.hp):not(.hs) { stroke: var(--f-shirt); }
+.fig .seg.trap:not(.hp):not(.hs) { color: var(--f-shirt); }
 .fig .platef { stroke: var(--fig-plate-line, #8c97ad); stroke-width: 9; stroke-linecap: round; }
 .fig .rope { fill: none; stroke: var(--fig-cable, #c9d0de); stroke-width: 2.2; }

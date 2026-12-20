@@ -98,7 +98,7 @@
     const hip = [222, 273], torso = lerp(-90, -50, p), hd = lerp(0, 14, p);
     const b = B(hip, torso), hv = E.dir(torso + hd), hn = E.norm(torso + hd);
     const head = [b.sh[0] + hv[0] * DIM.NECK, b.sh[1] + hv[1] * DIM.NECK];
-    return { hip, torso, hd, hand: [head[0] - hn[0] * 7, head[1] - hn[1] * 7], fh: [-3, 0], eb: 1, foot: [286, ANKLE, 0], ff: [-6, 0] };
+    return { hip, torso, hd, hand: [b.sh[0] + b.n[0] * 15 - b.u[0] * 14, b.sh[1] + b.n[1] * 15 - b.u[1] * 14], fh: [-3, 0], eb: 1, foot: [286, ANKLE, 0], ff: [-6, 0] };
   }
 
   function mountainClimber(p) {
@@ -450,7 +450,7 @@
     const b = B(hip, torso), hv = E.dir(torso + hd), hn = E.norm(torso + hd);
     const head = [b.sh[0] + hv[0] * DIM.NECK, b.sh[1] + hv[1] * DIM.NECK];
     const leg = q => [lerp(318, 244, q), lerp(238, 214, q), lerp(-30, -10, q)];
-    return { hip, torso, hd, hand: [head[0] - hn[0] * 7, head[1] - hn[1] * 7], fh: [-3, 0], eb: 1, foot: leg(p), foot2: leg(1 - p), kb: -1 };
+    return { hip, torso, hd, hand: [head[0] - hn[0] * 14, head[1] - hn[1] * 14], fh: [-3, 0], eb: 1, foot: leg(p), foot2: leg(1 - p), kb: -1 };
   }
 
   function pularCorda(p) {

@@ -17,7 +17,7 @@
 
   const NS = 'http://www.w3.org/2000/svg';
   const D2R = Math.PI / 180;
-  const DIM = { T: 62, U: 34, F: 32, TH: 52, SH: 50, FOOT: 18, HEAD: 12, NECK: 23 };
+  const DIM = { T: 62, U: 34, F: 32, TH: 52, SH: 50, FOOT: 18, HEAD: 12, NECK: 20 };
   const W = 440, H = 320, FLOOR = 290, ANKLE = 285;
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -77,13 +77,99 @@
     const lF = ik(b.hip, foot2, DIM.TH, DIM.SH, kb);
     return {
       hip: b.hip, sh: b.sh, u: b.u, n: b.n, th: b.th,
-      head, hn,
+      head, hn, hv,
       elbN: aN.joint, handN: aN.end, elbF: aF.joint, handF: aF.end,
       kneeN: lN.joint, ankN: lN.end, faN: foot[2] || 0,
       kneeF: lF.joint, ankF: lF.end, faF: foot2[2] || 0,
     };
   }
 
+
+
+  /* ---------- formas do corpo (membros com músculo, tronco, cabeça, tênis) ---------- */
+
+  const P2 = q => f1(q[0]) + ' ' + f1(q[1]);
+  const addv = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k];
+  // curva fechada suave (Catmull-Rom -> Bézier) passando pelos pontos
+  function smooth(pts) {
+    const n = pts.length;
+    let d = 'M' + P2(pts[0]);
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += 'C' + P2(c1) + ' ' + P2(c2) + ' ' + P2(p2);
+    }
+    return d + 'Z';
+  }
+  /*
+   * Membro de a até b. sh = perfil [raio em a, barriga de um lado, barriga do outro, raio em b, posição da barriga 0..1]
+   * side (+1/-1) escolhe para que lado fica a barriga maior (bíceps, panturrilha, posterior).
+   */
+  function limb(a, b, sh, side) {
+    let d = [b[0] - a[0], b[1] - a[1]];
+    const L = Math.hypot(d[0], d[1]) || 0.001; d = [d[0] / L, d[1] / L];
+    const n = [d[1] * side, -d[0] * side];
+    const [r0, m1, m2, r1, t] = sh;
+    const mp = addv(a, d, L * t);
+    const pts = [
+      addv(a, n, r0), addv(mp, n, m1), addv(b, n, r1),
+      addv(addv(b, d, r1 * 0.8), n, r1 * 0.45), addv(b, d, r1), addv(addv(b, d, r1 * 0.8), n, -r1 * 0.45),
+      addv(b, n, -r1), addv(mp, n, -m2), addv(a, n, -r0),
+      addv(addv(a, d, -r0 * 0.8), n, -r0 * 0.45), addv(a, d, -r0), addv(addv(a, d, -r0 * 0.8), n, r0 * 0.45),
+    ];
+    return smooth(pts);
+  }
+  // perfis [raio início, barriga lado "dentro", barriga lado "fora", raio fim, posição]
+  const SHAPE = {
+    thigh: [11, 11, 9.5, 6.8, 0.36], shin: [6.6, 8.6, 5.8, 4, 0.3],
+    uarm: [7, 7.8, 6.8, 4.8, 0.45], farm: [5.2, 6, 5, 3.5, 0.28], neck: [6, 6, 6, 5.6, 0.5],
+  };
+  const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+  const unit = v => { const m = Math.hypot(v[0], v[1]) || 1; return [v[0] / m, v[1] / m]; };
+  // de que lado está o "dentro" da dobra (para onde vai o segmento seguinte)
+  function bendSide(a, j, c, fallbackDir) {
+    const d1 = unit([j[0] - a[0], j[1] - a[1]]), d2 = unit([c[0] - j[0], c[1] - j[1]]);
+    const cr = cross(d1, d2);
+    if (Math.abs(cr) > 0.12) return cr > 0 ? -1 : 1;
+    // quase reto: usa a direção de referência (ex.: costas do corpo)
+    const n = [d1[1], -d1[0]];
+    return (n[0] * fallbackDir[0] + n[1] * fallbackDir[1]) >= 0 ? 1 : -1;
+  }
+  function shoe(ank, fa) {
+    const d = norm(fa), dn = [-d[1], d[0]];
+    return smooth([
+      addv(addv(ank, d, -5.5), dn, 1), addv(addv(ank, d, -5), dn, 5), addv(addv(ank, d, 8), dn, 5.5),
+      addv(addv(ank, d, 19), dn, 5), addv(addv(ank, d, 21), dn, 2), addv(addv(ank, d, 16), dn, -1.5),
+      addv(addv(ank, d, 6), dn, -4), addv(addv(ank, d, -2), dn, -6.5),
+    ]);
+  }
+  function sole(ank, fa) {
+    const d = norm(fa), dn = [-d[1], d[0]];
+    return 'M' + P2(addv(addv(ank, d, -5.5), dn, 5)) + 'L' + P2(addv(addv(ank, d, 19.5), dn, 5));
+  }
+  // tronco visto de lado: peito, abdômen, glúteo e lombar
+  function torsoSide(hip, u, n) {
+    const at = (a, b) => [hip[0] + u[0] * a + n[0] * b, hip[1] + u[1] * a + n[1] * b];
+    return smooth([
+      at(66, 4), at(61, 13), at(52, 17), at(42, 16), at(30, 13), at(16, 12.5), at(3, 12.5), at(-8, 7),
+      at(-10, -7), at(-4, -15), at(6, -12.5), at(18, -10), at(32, -11.5), at(48, -14), at(60, -12.5), at(66, -5),
+    ]);
+  }
+  function shortsSide(hip, u, n) {
+    const at = (a, b) => [hip[0] + u[0] * a + n[0] * b, hip[1] + u[1] * a + n[1] * b];
+    return smooth([at(14, 13.2), at(3, 13.2), at(-8, 7.6), at(-10.6, -7.4), at(-4.4, -15.6), at(6, -13.1), at(14, -10.6)]);
+  }
+  function headParts(c, hv, hn) {
+    const at = (a, b) => [c[0] + hv[0] * a + hn[0] * b, c[1] + hv[1] * a + hn[1] * b];
+    return {
+      skull: smooth([at(13, 0), at(10, 9), at(3, 12), at(-4, 11.5), at(-10, 8), at(-13, 2), at(-12, -6), at(-6, -11.5), at(4, -12.5), at(11, -8)]),
+      hair: smooth([at(13.6, 1), at(11, 9), at(8, 6), at(6.5, -2), at(2, -8), at(-5, -12), at(-1, -13.4), at(7, -12.6), at(12.4, -7.5)]),
+      nose: 'M' + P2(at(1.5, 11.6)) + 'L' + P2(at(-2.6, 14)) + 'L' + P2(at(-4, 11.2)) + 'Z',
+      ear: [at(-1, -2), 2.6],
+      eye: [at(2.5, 7.5), 1.3],
+    };
+  }
 
   /* ---------- vista de frente ---------- */
   /*
@@ -296,31 +382,37 @@
       const hl = this.hl = highlights(ex);
       const cls = k => (hl[k] === 'p' ? ' hp' : hl[k] === 's' ? ' hs' : '');
       const e = this.e = {};
-      const seg = (key, side) => svgEl('line', { class: `seg ${key} ${side}${cls(key)}` }, svg);
+      const seg = (key, side) => svgEl('path', { class: `seg limb ${key} ${side}${cls(key)}` }, svg);
       const kind = ex.load;
 
       // atrás (membros do lado oposto)
-      e.fThigh = seg('thigh', 'far'); e.fShin = seg('shin', 'far'); e.fFoot = seg('foot', 'far');
+      e.fThigh = seg('thigh', 'far'); e.fShin = seg('shin', 'far');
+      e.fFoot = svgEl('path', { class: 'shoe far' }, svg); e.fSole = svgEl('path', { class: 'sole' }, svg);
       e.fUarm = seg('uarm', 'far'); e.fFarm = seg('farm', 'far');
-      e.fHand = svgEl('circle', { r: 4.5, class: 'hand far' }, svg);
+      e.fHand = svgEl('circle', { r: 4.8, class: 'hand far' }, svg);
       if (kind === 'dumbbell') e.fDb = svgEl('circle', { r: 8, class: 'plate far' }, svg);
 
       // tronco
-      e.torso = seg('torso', 'near');
       e.neck = seg('neck', 'near');
+      e.torso = svgEl('path', { class: 'body torso' + cls('torso') }, svg);
+      e.shorts = svgEl('path', { class: 'body shorts' }, svg);
       e.ov = {};
-      const ovs = { chest: [7, 12], core: [6.5, 12], back: [6.5, 15], lback: [6.5, 10] };
+      const ovs = { chest: [7, 12], core: [6, 12], back: [6, 15], lback: [6, 10] };
       for (const k in ovs) {
         if (hl[k]) e.ov[k] = svgEl('ellipse', { rx: ovs[k][0], ry: ovs[k][1], class: 'ov' + cls(k) }, svg);
       }
-      if (hl.glute) e.ov.glute = svgEl('circle', { r: 11, class: 'ov' + cls('glute') }, svg);
-      e.head = svgEl('circle', { r: DIM.HEAD, class: 'head' }, svg);
-      e.nose = svgEl('circle', { r: 3, class: 'head' }, svg);
+      if (hl.glute) e.ov.glute = svgEl('circle', { r: 10, class: 'ov' + cls('glute') }, svg);
+      e.head = svgEl('path', { class: 'head' }, svg);
+      e.hair = svgEl('path', { class: 'hair' }, svg);
+      e.nose = svgEl('path', { class: 'head' }, svg);
+      e.ear = svgEl('circle', { class: 'ear' }, svg);
+      e.eye = svgEl('circle', { class: 'eye' }, svg);
 
       // frente
-      e.nThigh = seg('thigh', 'near'); e.nShin = seg('shin', 'near'); e.nFoot = seg('foot', 'near');
+      e.nThigh = seg('thigh', 'near'); e.nShin = seg('shin', 'near');
+      e.nFoot = svgEl('path', { class: 'shoe' }, svg); e.nSole = svgEl('path', { class: 'sole' }, svg);
       e.nUarm = seg('uarm', 'near'); e.nFarm = seg('farm', 'near');
-      e.nHand = svgEl('circle', { r: 4.5, class: 'hand' }, svg);
+      e.nHand = svgEl('circle', { r: 4.8, class: 'hand' }, svg);
       // o destaque do ombro fica por cima do braço
       if (hl.delt) e.ov.delt = svgEl('circle', { r: 7.5, class: 'ov' + cls('delt') }, svg);
 
@@ -348,33 +440,40 @@
       const G = solve(ex.pose(this.p));
       const hn = G.hn, th = G.th;
 
-      setLine(e.fThigh, G.hip, G.kneeF); setLine(e.fShin, G.kneeF, G.ankF);
-      setLine(e.fFoot, G.ankF, G.ankF);
-      const foot = (el, ank, fa) => {
-        const d = norm(fa);
-        setLine(el, [ank[0] - d[0] * 3, ank[1] - d[1] * 3], [ank[0] + d[0] * DIM.FOOT, ank[1] + d[1] * DIM.FOOT]);
+      const back = [-G.n[0], -G.n[1]], P_ = (el, d) => el.setAttribute('d', d);
+      const leg = (hip, knee, ank, T, S) => {
+        const sd = bendSide(hip, knee, ank, back);
+        P_(T, limb(hip, knee, SHAPE.thigh, sd)); P_(S, limb(knee, ank, SHAPE.shin, sd));
       };
-      foot(e.fFoot, G.ankF, G.faF); foot(e.nFoot, G.ankN, G.faN);
-      setLine(e.fUarm, G.sh, G.elbF); setLine(e.fFarm, G.elbF, G.handF);
+      const arm = (sh, el, ha, U, Fa) => {
+        const sd = -bendSide(sh, el, ha, G.n);
+        P_(U, limb(sh, el, SHAPE.uarm, sd)); P_(Fa, limb(el, ha, SHAPE.farm, sd));
+      };
+      leg(G.hip, G.kneeF, G.ankF, e.fThigh, e.fShin);
+      P_(e.fFoot, shoe(G.ankF, G.faF)); P_(e.fSole, sole(G.ankF, G.faF));
+      arm(G.sh, G.elbF, G.handF, e.fUarm, e.fFarm);
       setC(e.fHand, G.handF);
       if (e.fDb) setC(e.fDb, G.handF);
 
-      setLine(e.torso, G.hip, G.sh);
-      setLine(e.neck, G.sh, G.head);
+      P_(e.neck, limb(addv(G.sh, G.u, -4), addv(G.head, G.hv, -5), SHAPE.neck, 1));
+      P_(e.torso, torsoSide(G.hip, G.u, G.n));
+      P_(e.shorts, shortsSide(G.hip, G.u, G.n));
       const at = (k, a, b) => [G.hip[0] + G.u[0] * a * DIM.T + G.n[0] * b, G.hip[1] + G.u[1] * a * DIM.T + G.n[1] * b];
       const put = (k, c) => {
         const o = e.ov[k]; if (!o) return;
         if (o.tagName === 'ellipse') o.setAttribute('transform', `translate(${f1(c[0])} ${f1(c[1])}) rotate(${f1(th)})`);
         else setC(o, c);
       };
-      put('chest', at('chest', 0.76, 6)); put('core', at('core', 0.30, 6));
-      put('back', at('back', 0.66, -6)); put('lback', at('lback', 0.18, -6));
-      put('glute', at('glute', -0.02, -4)); put('delt', G.sh);
-      setC(e.head, G.head);
-      setC(e.nose, [G.head[0] + hn[0] * 11.5, G.head[1] + hn[1] * 11.5]);
+      put('chest', at('chest', 0.76, 7)); put('core', at('core', 0.32, 5));
+      put('back', at('back', 0.7, -6)); put('lback', at('lback', 0.22, -5));
+      put('glute', at('glute', -0.02, -6)); put('delt', G.sh);
+      const H = headParts(G.head, G.hv, hn);
+      P_(e.head, H.skull); P_(e.hair, H.hair); P_(e.nose, H.nose);
+      setC(e.ear, H.ear[0], H.ear[1]); setC(e.eye, H.eye[0], H.eye[1]);
 
-      setLine(e.nThigh, G.hip, G.kneeN); setLine(e.nShin, G.kneeN, G.ankN);
-      setLine(e.nUarm, G.sh, G.elbN); setLine(e.nFarm, G.elbN, G.handN);
+      leg(G.hip, G.kneeN, G.ankN, e.nThigh, e.nShin);
+      P_(e.nFoot, shoe(G.ankN, G.faN)); P_(e.nSole, sole(G.ankN, G.faN));
+      arm(G.sh, G.elbN, G.handN, e.nUarm, e.nFarm);
       setC(e.nHand, G.handN);
 
       if (e.plate) { setC(e.plate, G.handN); setC(e.hub, G.handN); }
@@ -405,11 +504,12 @@
       const cls = k => (hl[k] === 'p' ? ' hp' : hl[k] === 's' ? ' hs' : '');
       const e = this.e = {}, kind = ex.load;
       this.cables = (ex.cables || []).map(() => svgEl('line', { class: 'cab' }, svg));
-      const seg = (key, side) => svgEl('line', { class: `seg ${key} ${side || 'near'}${cls(key)}` }, svg);
+      const seg = (key, side) => svgEl('path', { class: `seg limb ${key} ${side || 'near'}${cls(key)}` }, svg);
       if (ex.behind) e.behind = ex.behind.map(it => drawItem(it, svg));
-      for (const S of ['L', 'R']) { e['th' + S] = seg('thigh'); e['sn' + S] = seg('shin'); e['ft' + S] = seg('foot'); }
-      e.torso = svgEl('polygon', { class: 'ftorso' }, svg);
+      for (const S of ['L', 'R']) { e['th' + S] = seg('thigh'); e['sn' + S] = seg('shin'); e['ft' + S] = svgEl('path', { class: 'shoe' }, svg); }
       e.neck = seg('neck');
+      e.torso = svgEl('path', { class: 'body torso' }, svg);
+      e.shorts = svgEl('path', { class: 'body shorts' }, svg);
       e.ov = {};
       const ov = (k, n, mk) => { if (hl[k]) e.ov[k] = Array.from({ length: n }, mk); };
       ov('back', 2, () => svgEl('ellipse', { rx: 5, ry: 13, class: 'ov' + cls('back') }, svg));
@@ -417,9 +517,11 @@
       ov('core', 1, () => svgEl('ellipse', { rx: 8, ry: 14, class: 'ov' + cls('core') }, svg));
       ov('glute', 2, () => svgEl('circle', { r: 8, class: 'ov' + cls('glute') }, svg));
       if (hl.back) e.trap = [0, 1].map(() => svgEl('line', { class: 'seg trap' + cls('back') }, svg));
-      e.head = svgEl('circle', { r: DIM.HEAD + 1, class: 'head' }, svg);
+      e.ears = [0, 1].map(() => svgEl('circle', { r: 3, class: 'ear' }, svg));
+      e.head = svgEl('path', { class: 'head' }, svg);
       e.hair = svgEl('path', { class: 'hair' }, svg);
-      for (const S of ['L', 'R']) { e['ua' + S] = seg('uarm'); e['fa' + S] = seg('farm'); e['ha' + S] = svgEl('circle', { r: 4.5, class: 'hand' }, svg); }
+      e.eyes = [0, 1].map(() => svgEl('circle', { r: 1.3, class: 'eye' }, svg));
+      for (const S of ['L', 'R']) { e['ua' + S] = seg('uarm'); e['fa' + S] = seg('farm'); e['ha' + S] = svgEl('circle', { r: 4.8, class: 'hand' }, svg); }
       ov('delt', 2, () => svgEl('circle', { r: 7.5, class: 'ov' + cls('delt') }, svg));
       if (kind === 'barbell') {
         e.bar = svgEl('line', { class: 'bar' }, svg);
@@ -435,20 +537,31 @@
     drawFront() {
       const ex = this.ex, e = this.e, J = ex.pose(this.p);
       const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k];
+      const P_ = (el, d) => el.setAttribute('d', d), tt = J.t, rr = J.r;
+      const out = (a, b, o) => { const d = unit([b[0] - a[0], b[1] - a[1]]); return (d[1] * o[0] - d[0] * o[1]) >= 0 ? 1 : -1; };
       for (const S of ['L', 'R']) {
-        const sd = S === 'L' ? -1 : 1, an = J['an' + S];
-        setLine(e['th' + S], J['hp' + S], J['kn' + S]); setLine(e['sn' + S], J['kn' + S], an);
-        setLine(e['ft' + S], [an[0], an[1] - 1], [an[0] + sd * 5 * J.foot, an[1] + 5]);
-        setLine(e['ua' + S], J['sh' + S], J['el' + S]); setLine(e['fa' + S], J['el' + S], J['ha' + S]);
+        const sd = S === 'L' ? -1 : 1, an = J['an' + S], o = [rr[0] * sd, rr[1] * sd];
+        P_(e['th' + S], limb(J['hp' + S], J['kn' + S], [10.5, 10, 10, 6.8, 0.35], out(J['hp' + S], J['kn' + S], o)));
+        P_(e['sn' + S], limb(J['kn' + S], an, [6.6, 7.4, 6.4, 4.2, 0.3], out(J['kn' + S], an, o)));
+        const toe = [an[0] + sd * 3 * J.foot, an[1] + 4];
+        P_(e['ft' + S], smooth([addv(toe, [1, 0], -6), addv(toe, [0, 1], -5), addv(toe, [1, 0], 6), addv(toe, [0, 1], 4)]));
+        P_(e['ua' + S], limb(J['sh' + S], J['el' + S], [7, 7.6, 7, 4.8, 0.42], out(J['sh' + S], J['el' + S], o)));
+        P_(e['fa' + S], limb(J['el' + S], J['ha' + S], [5.2, 5.8, 5.2, 3.5, 0.28], out(J['el' + S], J['ha' + S], o)));
         setC(e['ha' + S], J['ha' + S]);
       }
-      const pts = [J.shL, J.shR, add(J.hpR, J.r, 3), add(J.hpL, J.r, -3)];
-      e.torso.setAttribute('points', pts.map(q => f1(q[0]) + ',' + f1(q[1])).join(' '));
-      setLine(e.neck, J.nb, J.head);
-      setC(e.head, J.head);
-      const hd = J.head, tt = J.t, rr = J.r;
-      const h1 = add(add(hd, rr, -13.5), tt, 1), h2 = add(add(hd, rr, 13.5), tt, 1), top = add(hd, tt, 28);
-      e.hair.setAttribute('d', `M${f1(h1[0])} ${f1(h1[1])} Q${f1(top[0])} ${f1(top[1])} ${f1(h2[0])} ${f1(h2[1])} Q${f1(hd[0] + tt[0] * 3)} ${f1(hd[1] + tt[1] * 3)} ${f1(h1[0])} ${f1(h1[1])}Z`);
+      const at = (a, b) => [J.pc[0] + tt[0] * a + rr[0] * b, J.pc[1] + tt[1] * a + rr[1] * b];
+      const sL = J.shL, sR = J.shR;
+      P_(e.torso, smooth([
+        addv(J.nb, rr, -8), addv(addv(sL, rr, 2), tt, 3), addv(addv(sL, rr, -3), tt, -5), at(46, -21), at(30, -16.5), at(14, -15), at(0, -17),
+        at(-4, 0), at(0, 17), at(14, 15), at(30, 16.5), at(46, 21), addv(addv(sR, rr, 3), tt, -5), addv(addv(sR, rr, -2), tt, 3), addv(J.nb, rr, 8),
+      ]));
+      P_(e.shorts, smooth([at(14, -16), at(14, 16), at(-2, 18.5), at(-16, 17.5), at(-13, 2), at(-13, -2), at(-16, -17.5), at(-2, -18.5)]));
+      P_(e.neck, limb(addv(J.nb, tt, -4), addv(J.head, tt, -6), [6.5, 6.5, 6.5, 6, 0.5], 1));
+      const hd = J.head;
+      const hat = (a, b) => [hd[0] + tt[0] * a + rr[0] * b, hd[1] + tt[1] * a + rr[1] * b];
+      P_(e.head, smooth([hat(13.5, 0), hat(11, 9.5), hat(2, 11.5), hat(-7, 9.5), hat(-13, 4.5), hat(-14, 0), hat(-13, -4.5), hat(-7, -9.5), hat(2, -11.5), hat(11, -9.5)]));
+      P_(e.hair, smooth([hat(14.2, 0), hat(11.5, 10.5), hat(4, 12.3), hat(6, 8), hat(8, 0), hat(6, -8), hat(4, -12.3), hat(11.5, -10.5)]));
+      [-1, 1].forEach((sd, i) => { setC(e.ears[i], hat(0, sd * 11.5)); setC(e.eyes[i], hat(-1, sd * 4.5)); });
       const ang = Math.atan2(rr[1], rr[0]) / D2R;
       const put = (o, c) => {
         if (o.tagName === 'ellipse') o.setAttribute('transform', `translate(${f1(c[0])} ${f1(c[1])}) rotate(${f1(ang)})`);
@@ -460,7 +573,7 @@
       if (ov.core) put(ov.core[0], add(J.pc, tt, 22));
       if (ov.glute) [J.hpL, J.hpR].forEach((c, i) => put(ov.glute[i], add(c, rr, (i ? 1 : -1) * 5)));
       if (ov.delt) [J.shL, J.shR].forEach((c, i) => put(ov.delt[i], c));
-      if (e.trap) [J.shL, J.shR].forEach((c, i) => setLine(e.trap[i], add(J.nb, tt, 3), c));
+      if (e.trap) [J.shL, J.shR].forEach((c, i) => setLine(e.trap[i], add(J.nb, tt, 1), add(c, J.r, (i ? -1 : 1) * 6)));
       if (e.bar) {
         const d = [J.haR[0] - J.haL[0], J.haR[1] - J.haL[1]], m = Math.hypot(d[0], d[1]) || 1, u = [d[0] / m, d[1] / m];
         const a = add(J.haL, u, -62), b = add(J.haR, u, 62);
