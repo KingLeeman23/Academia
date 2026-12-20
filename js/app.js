@@ -91,6 +91,14 @@
 
     if (!ST.persistent) page.append(h('p', { class: 'banner warn' }, 'Este navegador não permite salvar dados: seus treinos não serão guardados ao fechar.'));
 
+    const bAge = ST.backupAge();
+    if (s.sessions.length && (bAge == null || bAge >= 7)) {
+      page.append(h('section', { class: 'card backup' },
+        h('p', { class: 'eyebrow acc' }, 'Proteja seu histórico'),
+        h('p', { class: 'muted small' }, (bAge == null ? 'Você ainda não fez backup.' : `Seu último backup foi há ${bAge} dias.`) + ' Salve uma cópia no Drive, no WhatsApp ou no e-mail para não perder seus treinos se trocar de celular.'),
+        h('button', { class: 'btn ghost block', onclick: () => doBackup().then(rerender) }, icon('download'), 'Fazer backup agora')));
+    }
+
     if (s.current) {
       const c = s.current, done = c.entries.reduce((a, e) => a + e.sets.filter(x => x.done).length, 0), total = c.entries.reduce((a, e) => a + e.sets.length, 0);
       page.append(h('section', { class: 'card resume' },
@@ -298,6 +306,13 @@
       else stats.append(stat('Mais repetições', String(b.reps)));
       stats.append(stat('Treinos', String(hist.length)));
       sec.append(stats);
+      const item = ST.activePlan().treinos.flatMap(t => t.itens).find(i => i.ex === ex.id)
+        || ST.get().plans.flatMap(p => p.treinos.flatMap(t => t.itens)).find(i => i.ex === ex.id);
+      if (item) {
+        const sg = ST.suggest(ex.id, item.repMin, item.repMax);
+        const goal = ex.medida === 'seg' ? `${sg.reps} s` : `${sg.kg > 0 ? fmt(sg.kg) + ' kg × ' : ''}${sg.reps}`;
+        sec.append(h('p', { class: 'hint acc' }, h('span', {}, 'Próxima meta'), h('strong', {}, goal), sg.note ? h('em', {}, sg.note) : null));
+      }
       if (hist.length > 1 && ex.medida !== 'seg') {
         const pts = hist.slice(0, 20).reverse().map(x => ({ label: shortDate(x.date), y: histMetric(x, 'est') }));
         const host = h('div', { class: 'chart-host' });
@@ -500,7 +515,7 @@
 
   /* ================= PROGRESSO ================= */
 
-  let progEx = null, progMetric = 'est';
+  let progEx = null, progMetric = 'est', measKey = 'cintura';
   function viewProgress() {
     const s = ST.get();
     const page = h('div', { class: 'page' });
@@ -565,6 +580,34 @@
       bwCard.append(h('p', { class: 'muted small' }, `Atual: ${fmt(cur)} kg` + (bw.length > 1 ? ` · variação desde o início: ${diff > 0 ? '+' : ''}${fmt(diff)} kg` : '')));
     } else bwCard.append(h('p', { class: 'muted small' }, 'Útil para acompanhar o emagrecimento. Pese-se sempre em condições parecidas (por exemplo, ao acordar).'));
     page.append(bwCard);
+
+    /* medidas */
+    const MEAS = [['cintura', 'Cintura'], ['abdomen', 'Abdômen'], ['quadril', 'Quadril'], ['peito', 'Peito'], ['braco', 'Braço'], ['coxa', 'Coxa'], ['panturrilha', 'Panturrilha']];
+    const ms = s.measures.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+    if (!MEAS.some(m => m[0] === measKey)) measKey = 'cintura';
+    const series = k => ms.filter(x => x[k] > 0);
+    const lastOf = k => { const a = series(k); return a.length ? a[a.length - 1][k] : 0; };
+    let mVal = lastOf(measKey) || ({ cintura: 85, abdomen: 90, quadril: 100, peito: 100, braco: 35, coxa: 58, panturrilha: 38 })[measKey];
+    const mHost = h('div', { class: 'chart-host' });
+    const mSel = h('select', { class: 'input', 'aria-label': 'Medida', onchange: e => { measKey = e.target.value; rerender(); } }, MEAS.map(([k, l]) => h('option', { value: k, selected: k === measKey }, l)));
+    const mCard = h('section', { class: 'card' }, h('h2', {}, 'Medidas (cm)'), mSel,
+      h('div', { class: 'bw-add' },
+        stepper({ value: mVal, step: 0.5, min: 10, max: 250, decimal: true, label: 'Medida em centímetros', onChange: v => { mVal = v; } }),
+        h('button', { class: 'btn primary', onclick: () => {
+          const today = ST.dayKey(new Date());
+          let row = s.measures.find(x => ST.dayKey(x.date) === today);
+          if (!row) { row = { date: new Date().toISOString() }; s.measures.push(row); }
+          row[measKey] = mVal; ST.commit(); toast('Medida registrada'); rerender();
+        } }, 'Registrar')));
+    const ser = series(measKey);
+    if (ser.length > 1) { mCard.append(mHost); CH.line(mHost, ser.slice(-30).map(x => ({ label: shortDate(x.date), y: x[measKey] })), { unit: 'cm', aria: 'Evolução da medida' }); }
+    const summary = MEAS.filter(([k]) => series(k).length).map(([k, l]) => {
+      const a = series(k), d = Math.round((a[a.length - 1][k] - a[0][k]) * 10) / 10;
+      return h('li', {}, h('span', { class: 'muted' }, l), h('span', {}, fmt(a[a.length - 1][k]) + ' cm' + (a.length > 1 ? ` (${d > 0 ? '+' : ''}${fmt(d)})` : '')));
+    });
+    if (summary.length) mCard.append(h('ul', { class: 'log' }, summary));
+    else mCard.append(h('p', { class: 'muted small' }, 'Meça com fita, sempre no mesmo ponto e no mesmo horário. Cintura e abdômen mostram bem o emagrecimento; braço e coxa, o ganho de massa.'));
+    page.append(mCard);
 
     /* histórico */
     const hist = h('section', { class: 'sec' }, h('h2', {}, 'Histórico de treinos'));
@@ -778,6 +821,30 @@
     const sh = sheet(body, { label: 'Resumo do treino' });
   }
 
+  /* ================= BACKUP ================= */
+
+  function backupTxt() {
+    const a = ST.backupAge();
+    return a == null ? 'Você ainda não fez nenhum backup.' : a === 0 ? 'Último backup: hoje.' : a === 1 ? 'Último backup: ontem.' : `Último backup: há ${a} dias.`;
+  }
+  // abre o menu de compartilhar do celular (Drive, WhatsApp, e-mail); sem suporte, baixa o arquivo
+  async function doBackup() {
+    const name = 'academia-backup-' + ST.dayKey(new Date()) + '.json';
+    const blob = new Blob([ST.exportJSON()], { type: 'application/json' });
+    try {
+      const f = new File([blob], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: 'Backup do Academia' });
+        toast('Backup pronto');
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    const a = h('a', { href: URL.createObjectURL(blob), download: name });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup baixado');
+  }
+
   /* ================= AJUSTES ================= */
 
   let installEvt = null;
@@ -803,13 +870,9 @@
       h('div', { class: 'opt' }, h('span', {}, 'Meta de treinos por semana'), stepper({ value: s.settings.weekGoal, step: 1, min: 1, max: 7, label: 'Meta semanal', onChange: v => { s.settings.weekGoal = v; ST.commit(); } })),
       sw('Som ao acabar o descanso', 'sound'), sw('Vibrar ao acabar o descanso', 'vibrate'),
       h('p', { class: 'eyebrow' }, 'Seus dados'),
-      h('p', { class: 'muted small' }, 'Tudo fica salvo apenas neste aparelho. Exporte um backup de vez em quando.'),
+      h('p', { class: 'muted small' }, 'Tudo fica salvo apenas neste aparelho. Exporte um backup de vez em quando e guarde no Google Drive, no WhatsApp ou no e-mail. ' + backupTxt()),
       h('div', { class: 'btn-row wrap' },
-        h('button', { class: 'btn ghost grow', onclick: () => {
-          const blob = new Blob([ST.exportJSON()], { type: 'application/json' });
-          const a = h('a', { href: URL.createObjectURL(blob), download: 'academia-backup-' + ST.dayKey(new Date()) + '.json' });
-          document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup baixado');
-        } }, icon('download'), 'Exportar'),
+        h('button', { class: 'btn ghost grow', onclick: () => doBackup().then(() => { sh.close(); rerender(); }) }, icon('download'), 'Exportar'),
         h('button', { class: 'btn ghost grow', onclick: () => file.click() }, icon('upload'), 'Importar'), file),
       h('div', { class: 'btn-row wrap' },
         h('button', { class: 'btn danger-ghost grow', onclick: async () => {

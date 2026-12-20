@@ -24,7 +24,7 @@
   function seed() {
     const plans = D.defaultPlans().map(buildPlan);
     return {
-      v: 1, plans, activePlan: plans[0].id, sessions: [], bodyweight: [], customEx: [],
+      v: 1, plans, activePlan: plans[0].id, sessions: [], bodyweight: [], measures: [], customEx: [], lastBackup: null,
       current: null, settings: { rest: 90, sound: true, vibrate: true, weekGoal: 3 },
     };
   }
@@ -32,6 +32,7 @@
     S.plans = S.plans || [];
     S.sessions = S.sessions || [];
     S.bodyweight = S.bodyweight || [];
+    S.measures = S.measures || [];
     S.customEx = S.customEx || [];
     S.settings = Object.assign({ rest: 90, sound: true, vibrate: true, weekGoal: 3 }, S.settings || {});
     if (!S.plans.length) S.plans = D.defaultPlans().map(buildPlan);
@@ -124,6 +125,18 @@
     if (minReps >= repMax) {
       if (inc > 0 && topKg > 0) return { kg: topKg + inc, reps: repMin, up: true, note: 'Você bateu o topo das repetições: hora de subir a carga.' };
       return { kg: topKg, reps: minReps + 1, note: 'Tente mais uma repetição ou uma variação mais difícil.' };
+    }
+    if (minReps < repMin && topKg > 0) {
+      // ficou abaixo do mínimo duas vezes seguidas com a mesma carga: reduz ~10%
+      const prev = history(exId)[1];
+      const prevTop = prev ? Math.max.apply(null, prev.sets.map(s => s.kg || 0)) : 0;
+      const prevMin = prev ? Math.min.apply(null, prev.sets.filter(s => (s.kg || 0) === prevTop).map(s => s.reps)) : repMin;
+      if (prev && prevTop === topKg && prevMin < repMin) {
+        const step = inc > 0 ? inc : 1;
+        const kg = Math.max(step, Math.round((topKg * 0.9) / step) * step);
+        return { kg, reps: repMin, down: true, note: 'Duas vezes abaixo do mínimo: reduza um pouco a carga e capriche na execução.' };
+      }
+      return { kg: topKg, reps: repMin, note: 'Ficou abaixo do mínimo: mantenha a carga e tente chegar a ' + repMin + ' repetições.' };
     }
     return { kg: topKg, reps: Math.min(repMax, minReps + 1), note: 'Mesma carga: tente +1 repetição.' };
   }
@@ -225,6 +238,7 @@
   /* ---------- backup ---------- */
 
   function exportJSON() {
+    S.lastBackup = new Date().toISOString(); save();
     return JSON.stringify({ app: 'academia', exportedAt: new Date().toISOString(), data: S }, null, 2);
   }
   function importJSON(text) {
@@ -239,6 +253,13 @@
     save();
   }
   function eraseAll() { S = seed(); save(); }
+  // dias desde o último backup (null se nunca fez)
+  function backupAge() {
+    if (!S.lastBackup) return null;
+    return Math.floor((Date.now() - new Date(S.lastBackup).getTime()) / 864e5);
+  }
+  // pede ao navegador para não apagar os dados quando faltar espaço
+  try { if (g.navigator.storage && g.navigator.storage.persist) g.navigator.storage.persist().catch(() => {}); } catch (e) { /* noop */ }
 
   load();
 
@@ -248,7 +269,7 @@
     e1rm, doneSets, volume, history, lastPerf, best, suggest,
     makeEntry, startWorkout, finishWorkout, discardWorkout, nextWorkout,
     startOfWeek, dayKey, sessionsSince, weeklyVolume, weekStreak,
-    exportJSON, importJSON, resetPlans, eraseAll,
+    exportJSON, importJSON, resetPlans, eraseAll, backupAge,
   });
   g.GymStore = api;
 })(window);
