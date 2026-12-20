@@ -1,8 +1,8 @@
 /* Estilo do boneco animado e dos equipamentos (usa variáveis de tema) */
 .fig {
-  --f-skin: var(--fig-skin, #dde3ef);       --f-skin-far: var(--fig-skin-far, #8d97ad);
-  --f-shirt: var(--fig-shirt, #6f7c9a);     --f-shirt-far: var(--fig-shirt-far, #55617c);
-  --f-shorts: var(--fig-shorts, #3a4357);   --f-shorts-far: var(--fig-shorts-far, #2c3444);
+  --f-skin: var(--fig-skin, #cbc7c2);       --f-skin-far: var(--fig-skin-far, #8a8681);
+  --f-shirt: var(--fig-shirt, #c2beb8);     --f-shirt-far: var(--fig-shirt-far, #86827d);
+  --f-shorts: var(--fig-shorts, #bab5af);   --f-shorts-far: var(--fig-shorts-far, #807c77);
   --f-p: var(--fig-p, #ff5a36);             --f-p-far: var(--fig-p-far, #b8401f);
   --f-s: var(--fig-s, #ffa24c);             --f-s-far: var(--fig-s-far, #b9742f);
   width: 100%; height: 100%; display: block;
@@ -17,7 +17,8 @@
 
 /* corpo: membros desenhados como formas (cor via "color") */
 .fig .seg { color: var(--f-skin); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-.fig .seg.limb { fill: currentColor; stroke: rgba(8, 10, 16, .35); stroke-width: 1; }
+.fig .seg.limb { fill: currentColor; stroke: #6f6b66; stroke-width: 1; }
+.fig .seg.limb.far { stroke: #5c5955; }
 .fig .seg.uarm { color: var(--f-skin); }
 .fig .seg.thigh { color: var(--f-shorts); }
 .fig .seg.far { color: var(--f-skin-far); }
@@ -34,16 +35,17 @@
 .fig .seg:not(.limb).foot { stroke-width: 8; color: var(--fig-shoe, #f4f6fa); }
 
 .fig .body { stroke-linejoin: round; stroke-width: 0.8; }
-.fig .torso { fill: var(--f-shirt); stroke: var(--fig-shirt-line, #5d6987); }
-.fig .shorts { fill: var(--f-shorts); stroke: rgba(8, 10, 16, .35); }
-.fig .shoe { fill: var(--fig-shoe, #f4f6fa); stroke: #c9cfdb; stroke-width: 0.8; }
-.fig .shoe.far { fill: var(--fig-shoe-far, #a3acc0); stroke: #8790a5; }
-.fig .sole { stroke: var(--fig-sole, #ff7a4d); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.fig .torso { fill: var(--f-shirt); stroke: #6f6b66; stroke-width: 1; }
+.fig .defl { fill: none; stroke: #8f8a85; stroke-width: 1; stroke-linecap: round; }
+.fig .shorts { display: none; }
+.fig .shoe { fill: var(--f-skin); stroke: #6f6b66; stroke-width: 1; }
+.fig .shoe.far { fill: var(--f-skin-far); stroke: #5c5955; }
+.fig .sole { display: none; }
 
-.fig .head { fill: var(--fig-head, #e9edf5); stroke: rgba(8, 10, 16, .25); stroke-width: .8; }
-.fig .hair { fill: var(--fig-hair, #2e3546); }
-.fig .ear { fill: var(--fig-ear, #cfd6e3); }
-.fig .eye { fill: #232a38; }
+.fig .head { fill: var(--fig-head, #cfcbc6); stroke: #6f6b66; stroke-width: 1; }
+.fig .hair { fill: var(--fig-hair, #bdb9b3); }
+.fig .ear { fill: var(--fig-ear, #b9b5b0); stroke: #6f6b66; stroke-width: .8; }
+.fig .eye { fill: #6f6b66; }
 .fig .hand { fill: var(--f-skin); }
 .fig .hand.far { fill: var(--f-skin-far); }
 
@@ -63,9 +65,20 @@
 .fig .roll { fill: var(--fig-eq-line, #465065); stroke: var(--fig-eq, #2c323f); stroke-width: 2; }
 
 /* vista de frente */
-.fig .ftorso { fill: var(--f-shirt); stroke: var(--f-shirt); stroke-width: 12; stroke-linejoin: round; }
-.fig .hair { fill: var(--fig-hair, #3a4357); }
+.fig .ftorso { fill: var(--f-shirt); }
 .fig .seg.trap { stroke-width: 7; }
 .fig .seg.trap:not(.hp):not(.hs) { color: var(--f-shirt); }
 .fig .platef { stroke: var(--fig-plate-line, #8c97ad); stroke-width: 9; stroke-linecap: round; }
 .fig .rope { fill: none; stroke: var(--fig-cable, #c9d0de); stroke-width: 2.2; }
+
+/* mapa muscular anatômico */
+.mm { width: 100%; height: auto; display: block; }
+.mm .mm-skin { fill: var(--mm-skin, #c7c4c0); stroke: var(--mm-edge, #8f8b86); stroke-width: 1; }
+.mm .mm-mus { fill: var(--mm-mus, #b9b5b0); stroke: var(--mm-edge, #8f8b86); stroke-width: 1; stroke-linejoin: round; }
+.mm .mm-mus.mm-p { fill: #ff5a36; stroke: #c23a1c; }
+.mm .mm-mus.mm-s { fill: #ffa24c; stroke: #c77422; }
+.mm .mm-fiber { stroke: none; opacity: .5; pointer-events: none; }
+.mm .mm-fib { stroke: rgba(70, 64, 58, .35); stroke-width: .7; }
+.mm .mm-line { fill: none; stroke: var(--mm-edge, #8f8b86); stroke-width: 1; stroke-linecap: round; }
+.mm .mm-eye { fill: #8f8b86; }
+.mm .mm-label { fill: var(--mm-label, #8d97ad); font: 600 13px system-ui, sans-serif; }

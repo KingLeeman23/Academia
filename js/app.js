@@ -255,13 +255,16 @@
         figs.push(new E.Figure(box, ex, { p }));
         return h('figure', {}, box, h('figcaption', {}, label));
       };
-      page.append(h('div', { class: 'stills' }, still(0, 'Posição inicial'), still(1, 'Posição final')));
-
       const m = ex.musculos || { p: [], s: [] };
+      const map = h('div', { class: 'mm-box' });
+      if (window.GymMuscleMap) GymMuscleMap.render(map, m);
       page.append(h('section', { class: 'sec' },
         h('h2', {}, 'Músculos trabalhados'),
+        h('div', { class: 'card mm-card' }, map),
         h('div', { class: 'chips tight' }, m.p.map(t => h('span', { class: 'chip hp static' }, t)), m.s.map(t => h('span', { class: 'chip hs static' }, t))),
-        h('p', { class: 'muted small' }, 'Em laranja-escuro, o foco principal; em amarelo, os músculos que ajudam. Aparecem destacados na animação.')));
+        h('p', { class: 'muted small' }, 'Em vermelho, o foco principal; em laranja, os músculos que ajudam. Também aparecem destacados na animação.')));
+      page.append(h('div', { class: 'stills' }, still(0, 'Posição inicial'), still(1, 'Posição final')));
+
     } else {
       page.append(h('section', { class: 'card ph' }, icon('dumbbell'), h('p', { class: 'muted' }, 'Exercício personalizado. Você pode anexar um link de vídeo para consultar a execução.')));
       if (ex.link) page.append(h('a', { class: 'btn ghost block', href: ex.link, target: '_blank', rel: 'noopener noreferrer' }, icon('link'), 'Abrir vídeo / referência'));

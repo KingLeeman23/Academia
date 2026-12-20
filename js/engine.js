@@ -396,12 +396,11 @@
       e.neck = seg('neck', 'near');
       e.torso = svgEl('path', { class: 'body torso' + cls('torso') }, svg);
       e.shorts = svgEl('path', { class: 'body shorts' }, svg);
+      e.defl = svgEl('path', { class: 'defl' }, svg);
       e.ov = {};
-      const ovs = { chest: [7, 12], core: [6, 12], back: [6, 15], lback: [6, 10] };
-      for (const k in ovs) {
-        if (hl[k]) e.ov[k] = svgEl('ellipse', { rx: ovs[k][0], ry: ovs[k][1], class: 'ov' + cls(k) }, svg);
-      }
-      if (hl.glute) e.ov.glute = svgEl('circle', { r: 10, class: 'ov' + cls('glute') }, svg);
+      ['chest', 'core', 'back', 'lback', 'glute'].forEach(k => {
+        if (hl[k]) e.ov[k] = svgEl('path', { class: 'ov' + cls(k) }, svg);
+      });
       e.head = svgEl('path', { class: 'head' }, svg);
       e.hair = svgEl('path', { class: 'hair' }, svg);
       e.nose = svgEl('path', { class: 'head' }, svg);
@@ -458,15 +457,29 @@
       P_(e.neck, limb(addv(G.sh, G.u, -4), addv(G.head, G.hv, -5), SHAPE.neck, 1));
       P_(e.torso, torsoSide(G.hip, G.u, G.n));
       P_(e.shorts, shortsSide(G.hip, G.u, G.n));
+      {
+        const q = (a, b) => P2([G.hip[0] + G.u[0] * a + G.n[0] * b, G.hip[1] + G.u[1] * a + G.n[1] * b]);
+        // linha do peitoral, gomos do abdômen, dorsal e glúteo
+        e.defl.setAttribute('d', `M${q(41, 15)} Q${q(43, 6)} ${q(55, 2)} M${q(32, 12.8)} L${q(32, 8.5)} M${q(22, 11.2)} L${q(22, 7.5)} M${q(12, 11.4)} L${q(12, 8)} M${q(30, 12)} Q${q(18, 9)} ${q(6, 11)} M${q(48, -13)} Q${q(36, -6)} ${q(24, -9)} M${q(4, -12)} Q${q(-2, -6)} ${q(-7, -3)}`);
+      }
       const at = (k, a, b) => [G.hip[0] + G.u[0] * a * DIM.T + G.n[0] * b, G.hip[1] + G.u[1] * a * DIM.T + G.n[1] * b];
       const put = (k, c) => {
         const o = e.ov[k]; if (!o) return;
         if (o.tagName === 'ellipse') o.setAttribute('transform', `translate(${f1(c[0])} ${f1(c[1])}) rotate(${f1(th)})`);
         else setC(o, c);
       };
-      put('chest', at('chest', 0.76, 7)); put('core', at('core', 0.32, 5));
-      put('back', at('back', 0.7, -6)); put('lback', at('lback', 0.22, -5));
-      put('glute', at('glute', -0.02, -6)); put('delt', G.sh);
+      {
+        const A = (a, b) => [G.hip[0] + G.u[0] * a + G.n[0] * b, G.hip[1] + G.u[1] * a + G.n[1] * b];
+        const SH = {
+          chest: [[61, 5], [60, 14], [52, 17.5], [43, 16], [42, 10], [48, 4]],
+          core: [[38, 13], [22, 12.5], [6, 12], [6, 7], [22, 7.5], [38, 8]],
+          back: [[58, -12.5], [48, -14.5], [34, -12], [24, -10], [26, -5], [44, -5.5]],
+          lback: [[26, -10.5], [14, -10.5], [4, -12], [6, -7], [16, -6.5], [26, -6.5]],
+          glute: [[6, -12.5], [-4, -15.5], [-10, -8], [-6, -2], [2, -4]],
+        };
+        for (const k in SH) if (e.ov[k]) e.ov[k].setAttribute('d', smooth(SH[k].map(q => A(q[0], q[1]))));
+      }
+      put('delt', G.sh);
       const H = headParts(G.head, G.hv, hn);
       P_(e.head, H.skull); P_(e.hair, H.hair); P_(e.nose, H.nose);
       setC(e.ear, H.ear[0], H.ear[1]); setC(e.eye, H.eye[0], H.eye[1]);
@@ -512,9 +525,9 @@
       e.shorts = svgEl('path', { class: 'body shorts' }, svg);
       e.ov = {};
       const ov = (k, n, mk) => { if (hl[k]) e.ov[k] = Array.from({ length: n }, mk); };
-      ov('back', 2, () => svgEl('ellipse', { rx: 5, ry: 13, class: 'ov' + cls('back') }, svg));
-      ov('chest', 2, () => svgEl('ellipse', { rx: 10, ry: 7, class: 'ov' + cls('chest') }, svg));
-      ov('core', 1, () => svgEl('ellipse', { rx: 8, ry: 14, class: 'ov' + cls('core') }, svg));
+      ov('back', 2, () => svgEl('path', { class: 'ov' + cls('back') }, svg));
+      ov('chest', 2, () => svgEl('path', { class: 'ov' + cls('chest') }, svg));
+      ov('core', 1, () => svgEl('path', { class: 'ov' + cls('core') }, svg));
       ov('glute', 2, () => svgEl('circle', { r: 8, class: 'ov' + cls('glute') }, svg));
       if (hl.back) e.trap = [0, 1].map(() => svgEl('line', { class: 'seg trap' + cls('back') }, svg));
       e.ears = [0, 1].map(() => svgEl('circle', { r: 3, class: 'ear' }, svg));
@@ -568,9 +581,10 @@
         else setC(o, c);
       };
       const ov = e.ov;
-      if (ov.back) [-1, 1].forEach((sd, i) => put(ov.back[i], add(add(J.nb, tt, -26), rr, sd * 18)));
-      if (ov.chest) [-1, 1].forEach((sd, i) => put(ov.chest[i], add(add(J.nb, tt, -14), rr, sd * 10)));
-      if (ov.core) put(ov.core[0], add(J.pc, tt, 22));
+      const shp = (el, pts) => el.setAttribute('d', smooth(pts.map(q => at(q[0], q[1]))));
+      if (ov.back) [-1, 1].forEach((sd, i) => shp(ov.back[i], [[50, sd * 17], [48, sd * 22], [34, sd * 18.5], [24, sd * 16], [30, sd * 14], [42, sd * 15]]));
+      if (ov.chest) [-1, 1].forEach((sd, i) => shp(ov.chest[i], [[59, sd * 2.5], [60, sd * 12], [57, sd * 21], [49, sd * 20], [44, sd * 12], [45, sd * 3]]));
+      if (ov.core) shp(ov.core[0], [[42, -8.5], [42, 8.5], [24, 8.5], [6, 8], [2, 0], [6, -8], [24, -8.5]]);
       if (ov.glute) [J.hpL, J.hpR].forEach((c, i) => put(ov.glute[i], add(c, rr, (i ? 1 : -1) * 5)));
       if (ov.delt) [J.shL, J.shR].forEach((c, i) => put(ov.delt[i], c));
       if (e.trap) [J.shL, J.shR].forEach((c, i) => setLine(e.trap[i], add(J.nb, tt, 1), add(c, J.r, (i ? -1 : 1) * 6)));
