@@ -102,10 +102,17 @@
   }
 
   function mountainClimber(p) {
-    const sh = [302, 218], ank = [147, 272];
-    const a = Math.atan2(ank[1] - sh[1], sh[0] - ank[0]) / D2R;
-    const leg = q => [lerp(147, 254, q), lerp(272, 274, q) - 12 * Math.sin(Math.PI * q), 70];
-    return { sh, torso: 90 - a, hd: -8, hand: [302, 284], fh: [-4, 0], eb: 1, foot: leg(p), foot2: leg(1 - p) };
+    // o quadril sobe um pouco quando as pernas se cruzam, para o joelho passar sem raspar no chão
+    const sh = [302, 218], lift = 14 * Math.sin(Math.PI * p);
+    const hip = [244, 238 - lift], torso = Math.atan2(sh[0] - hip[0], hip[1] - sh[1]) / D2R;
+    // q = 0: perna de trás esticada, ponta do pé no chão · q = 1: joelho embaixo do peito, pé fora do chão
+    const leg = q => {
+      const t = lerp(160, 32, q) * D2R, k = [hip[0] + DIM.TH * Math.cos(t), hip[1] + DIM.TH * Math.sin(t)];
+      const s = (lerp(160, 32, q) + 128 * Math.min(1, q * 1.7)) * D2R;
+      return { k, f: [k[0] + DIM.SH * Math.cos(s), Math.min(k[1] + DIM.SH * Math.sin(s), ANKLE - 12), lerp(70, 60, q)] };
+    };
+    const n = leg(p), f = leg(1 - p);
+    return { hip, torso, hd: -8, hand: [302, 284], fh: [-4, 0], eb: 1, foot: n.f, kn: n.k, foot2: f.f, kn2: f.k };
   }
 
   function kettlebellSwing(p) {
@@ -207,14 +214,14 @@
   }
 
   function tricepsTesta(p) {
-    const sh = [172, 223], el = [162, 190], psi = lerp(-80, 145, p);
-    return { sh, torso: -90, hand: onArc(el, 31.5, psi), fh: [0, 0], eb: 1, foot: [292, ANKLE, 0], ff: [-6, 0] };
+    const sh = [172, 223], el = [164, 190], psi = lerp(-106, -212, p);
+    return { sh, torso: -90, el, hand: onArc(el, 31.5, psi), fh: [0, 0], eb: 1, foot: [292, ANKLE, 0], ff: [-6, 0] };
   }
 
   function tricepsFrances(p) {
     const hip = [216, 185], torso = -3, b = B(hip, torso);
-    const el = [b.sh[0] - 2, b.sh[1] - 33.5], psi = lerp(-88, -228, p);
-    return { hip, torso, hd: 3, hand: onArc(el, 31.5, psi), fh: [0, 0], eb: 1, foot: [222, ANKLE, 0], ff: [-8, 0] };
+    const el = [b.sh[0] - 2, b.sh[1] - 33.5], psi = lerp(-97, -228, p);
+    return { hip, torso, hd: 3, el, hand: onArc(el, 31.5, psi), fh: [0, 0], eb: 1, foot: [222, ANKLE, 0], ff: [-8, 0] };
   }
 
   function elevacaoPernas(p) {
@@ -428,8 +435,8 @@
 
   function scott(p) {
     const hip = [186, 226], torso = 14, b = B(hip, torso);
-    const el = onArc(b.sh, 34, 52), psi = lerp(58, -70, p);
-    return { hip, torso, hand: onArc(el, 31.5, psi), fh: [0, 0], eb: -1, foot: [232, ANKLE, 0], ff: [-8, 0] };
+    const el = onArc(b.sh, 34, 52), psi = lerp(46, -70, p);
+    return { hip, torso, el, hand: onArc(el, 31.5, psi), fh: [0, 0], eb: -1, foot: [232, ANKLE, 0], ff: [-8, 0] };
   }
 
   function coice(p) {
@@ -437,7 +444,7 @@
     const el = [b.sh[0] - b.u[0] * 33 + 2, b.sh[1] - b.u[1] * 33 + 2];
     const back = Math.atan2(-b.u[1], -b.u[0]) / D2R;
     const psi = lerp(96, back, p);
-    return { hip, torso, hd: -22, hand: onArc(el, 31.5, psi), fh: [0, 0], hand2: [b.sh[0] + 6, 240], eb: 1, foot: [214, ANKLE, 0], foot2: [152, 234, 180] };
+    return { hip, torso, hd: -22, el, hand: onArc(el, 31.5, psi), fh: [0, 0], hand2: [b.sh[0] + 6, 240], eb: 1, foot: [214, ANKLE, 0], foot2: [152, 234, 180] };
   }
 
   function tricepsBanco(p) {
@@ -1628,12 +1635,14 @@
 
   /* ---------- poses: musculação ---------- */
 
+  // banco declinado: cabeça na ponta baixa, quadril na alta, joelhos dobrados por cima do apoio e tornozelos presos no rolo
   function supinoDeclinado(p) {
-    const sh = [176, 232], torso = -104;
-    const b = E.body({ sh, torso });
-    return { sh, torso, hd: -4, hand: vlerp([sh[0] + 14, sh[1] - 62], [sh[0] + 20, sh[1] - 12], p), fh: [0, 0], eb: 1, foot: [b.hip[0] + 64, b.hip[1] + 26, 60], ff: [-4, 0], kb: 1 };
+    const sh = [170, 238], torso = -112;
+    return { sh, torso, hd: -2, hand: vlerp([sh[0] + 20, sh[1] - 64], [sh[0] + 24, sh[1] - 12], p), fh: [0, 0], eb: 1, foot: [284, 252, 8], ff: [-3, 0], kb: -1 };
   }
-  const declinadoScene = [].concat(scene.pad(140, 238, 250, 212), [P.line(160, 244, 160, FLOOR, 'eql'), P.line(240, 222, 252, FLOOR, 'eql'), P.circ(272, 244, 7, 'roll')]);
+  const declinadoScene = [].concat(
+    [P.line(150, 266, 150, FLOOR, 'eql'), P.line(246, 226, 262, FLOOR, 'eql'), P.line(262, 262, 300, 262, 'eql'), P.line(300, 262, 300, 232, 'eql')],
+    scene.pad(128, 274, 254, 224), [P.circ(260, 222, 8, 'roll'), P.circ(300, 246, 8, 'roll')]);
 
   function supinoMaquina(p) {
     const hip = [180, 228], torso = -12, b = B(hip, torso);
@@ -1686,19 +1695,19 @@
   function roscaConcentrada(p) {
     const hip = [176, 226], torso = 38, b = B(hip, torso);
     const el = [b.sh[0] + 14, b.sh[1] + 30], psi = lerp(88, -48, p);
-    return { hip, torso, hd: -18, hand: onArc(el, 31.5, psi), fh: [-6, 6], hand2: [b.sh[0] + 30, b.sh[1] + 40], eb: -1, foot: [240, ANKLE, 0], ff: [-6, 0] };
+    return { hip, torso, hd: -18, el, hand: onArc(el, 31.5, psi), fh: [-6, 6], hand2: [b.sh[0] + 30, b.sh[1] + 40], eb: -1, foot: [240, ANKLE, 0], ff: [-6, 0] };
   }
 
   function roscaPunho(p) {
     const hip = [176, 226], torso = 50, b = B(hip, torso);
     const el = [b.sh[0] - 10, b.sh[1] + 32];
-    return { hip, torso, hd: -30, hand: onArc(el, 32, lerp(18, -10, p)), fh: [0, 0], eb: -1, foot: [240, ANKLE, 0], ff: [-6, 0] };
+    return { hip, torso, hd: -30, el, hand: onArc(el, 32, lerp(18, -10, p)), fh: [0, 0], eb: -1, foot: [240, ANKLE, 0], ff: [-6, 0] };
   }
 
   function mesaFlexora(p) {
     const hip = [196, 238], torso = 90, a = lerp(-178, -72, p);
     const knee = [hip[0] - 51, hip[1] + 2];
-    const foot = [knee[0] + 49 * Math.cos(a * D2R), knee[1] + 49 * Math.sin(a * D2R), lerp(-90, 10, p)];
+    const foot = [knee[0] + 49 * Math.cos(a * D2R), knee[1] + 49 * Math.sin(a * D2R), lerp(96, 192, p)];
     const b = B(hip, torso);
     return { hip, torso, hd: 12, hand: [b.sh[0] + 22, b.sh[1] + 16], fh: [0, 0], eb: 1, foot, ff: [0, 0], kb: -1 };
   }
@@ -1721,10 +1730,10 @@
   }
 
   function abdominalPolia(p) {
-    const hip = [196, 212], torso = lerp(14, 74, p), b = B(hip, torso);
+    const hip = [196, 226], torso = lerp(14, 74, p), b = B(hip, torso);
     const hv = E.dir(torso + 8), hn = E.norm(torso + 8);
     const head = [b.sh[0] + hv[0] * 22, b.sh[1] + hv[1] * 22];
-    return { hip, torso, hd: 8, hand: [head[0] + hn[0] * 8, head[1] + hn[1] * 8], fh: [-2, 0], eb: -1, foot: [142, 278, 100], ff: [-4, 0], kb: -1 };
+    return { hip, torso, hd: 8, hand: [head[0] + hn[0] * 8, head[1] + hn[1] * 8], fh: [-2, 0], eb: 1, foot: [148, 281, 180], ff: [-4, 0], kb: -1 };
   }
 
   function abdominalInfra(p) {
@@ -2108,7 +2117,7 @@
     /* ----- pernas ----- */
     {
       id: 'mesa-flexora', view: [80, 120, 290], nome: 'Mesa flexora', grupo: 'Pernas', equip: 'Máquina', nivel: 'Iniciante',
-      tipo: 'isolado', medida: 'reps', inc: 5, load: 'grip', pose: mesaFlexora, dyn: rollerDyn(1),
+      tipo: 'isolado', medida: 'reps', inc: 5, load: 'grip', pose: mesaFlexora, dyn: rollerDyn(-1),
       tempo: { a: 1.1, b: 1.6, h0: 0.3, h1: 0.4 },
       musculos: { p: ['Posteriores de coxa'], s: ['Panturrilhas', 'Glúteos'] },
       fases: ['Dobre os joelhos trazendo o rolo em direção ao glúteo', 'Volte devagar até quase esticar'],

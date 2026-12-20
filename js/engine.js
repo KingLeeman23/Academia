@@ -71,10 +71,12 @@
     const hand2 = pose.hand2 || [hand[0] + fh[0], hand[1] + fh[1]];
     const foot = pose.foot;
     const foot2 = pose.foot2 || [foot[0] + ff[0], foot[1] + ff[1], foot[2] || 0];
-    const aN = ik(b.sh, hand, DIM.U, DIM.F, eb);
-    const aF = ik(b.sh, hand2, DIM.U, DIM.F, eb);
-    const lN = ik(b.hip, foot, DIM.TH, DIM.SH, kb);
-    const lF = ik(b.hip, foot2, DIM.TH, DIM.SH, kb);
+    // pose.el fixa o cotovelo (roscas e tríceps em que o braço não se mexe): sem isso a IK pode trocar de lado no meio do movimento
+    const aN = pose.el ? { joint: pose.el, end: hand } : ik(b.sh, hand, DIM.U, DIM.F, eb);
+    const aF = pose.el && !pose.hand2 ? { joint: [pose.el[0] + fh[0], pose.el[1] + fh[1]], end: hand2 } : ik(b.sh, hand2, DIM.U, DIM.F, eb);
+    // pose.kn / pose.kn2 fixam o joelho quando a IK sozinha escolheria o lado errado
+    const lN = pose.kn ? { joint: pose.kn, end: foot } : ik(b.hip, foot, DIM.TH, DIM.SH, kb);
+    const lF = pose.kn2 ? { joint: pose.kn2, end: foot2 } : ik(b.hip, foot2, DIM.TH, DIM.SH, kb);
     return {
       hip: b.hip, sh: b.sh, u: b.u, n: b.n, th: b.th,
       head, hn, hv,
