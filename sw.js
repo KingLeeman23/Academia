@@ -1,5 +1,5 @@
 /* Service worker: guarda o app no aparelho para abrir sem internet. */
-const CACHE = 'academia-v9';
+const CACHE = 'academia-v10';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'css/figure.css', 'css/style.css',

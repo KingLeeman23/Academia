@@ -267,7 +267,7 @@
       map.append(img);
       page.append(h('section', { class: 'sec' },
         h('h2', {}, 'Músculos trabalhados'),
-        h('div', { class: 'card mm-card' }, map, h('p', { class: 'mm-credit' }, 'Modelo 3D: BodyParts3D © DBCLS, CC BY 4.0 (adaptado)')),
+        h('div', { class: 'card mm-card' }, map),
         h('div', { class: 'chips tight' }, m.p.map(t => h('span', { class: 'chip hp static' }, t)), m.s.map(t => h('span', { class: 'chip hs static' }, t))),
         h('p', { class: 'muted small' }, 'Em vermelho, o foco principal; em laranja, os músculos que ajudam. Toque na imagem para ampliar. Também aparecem destacados na animação.')));
       page.append(h('div', { class: 'stills' }, still(0, 'Posição inicial'), still(1, 'Posição final')));
