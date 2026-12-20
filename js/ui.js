@@ -93,6 +93,9 @@
 
   /* ---------- sheets, confirmação, toast ---------- */
   let openCount = 0;
+  const openSheets = new Set();
+  // fecha tudo que estiver aberto (usado ao trocar de tela, ex.: botão voltar do celular)
+  function closeAllSheets() { Array.from(openSheets).forEach(x => x.close()); }
   function sheet(content, o) {
     o = o || {};
     const prev = document.activeElement;
@@ -109,6 +112,7 @@
       close(result) {
         if (closed) return;
         closed = true;
+        openSheets.delete(api);
         document.removeEventListener('keydown', onKey);
         bd.classList.remove('on'); sh.classList.remove('on');
         setTimeout(() => { bd.remove(); sh.remove(); }, 220);
@@ -118,6 +122,7 @@
         if (o.onClose) o.onClose(result);
       },
     };
+    openSheets.add(api);
     const onKey = e => { if (e.key === 'Escape') api.close(); };
     document.addEventListener('keydown', onKey);
     bd.addEventListener('click', () => api.close());
@@ -231,5 +236,5 @@
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Wake.want) Wake.on(); });
 
-  g.GymUI = { h, icon, fmt, fmtVol, clock, fmtDur, shortDate, longDate, relDay, cap, plain, num, sheet, confirmSheet, promptSheet, toast, stepper, Sound, Wake, pad };
+  g.GymUI = { h, icon, fmt, fmtVol, clock, fmtDur, shortDate, longDate, relDay, cap, plain, num, sheet, closeAllSheets, confirmSheet, promptSheet, toast, stepper, Sound, Wake, pad };
 })(window);

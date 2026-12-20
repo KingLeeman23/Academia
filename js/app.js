@@ -773,8 +773,8 @@
     e.sets.forEach((st, i) => {
       const row = h('div', { class: 'set' + (st.done ? ' done' : '') }, h('span', { class: 'set-n' }, String(i + 1)));
       if (seg) row.append(h('span', { class: 'set-gap' }));
-      else row.append(stepper({ value: st.kg, step: ex && ex.inc ? Math.min(ex.inc, 2.5) : 2.5, min: 0, max: 999, decimal: true, label: 'Carga da série ' + (i + 1), cls: 'kg', onChange: v => { st.kg = v; ST.commit(); } }));
-      row.append(stepper({ value: st.reps, step: seg ? 5 : 1, min: 0, max: 999, label: (seg ? 'Segundos' : 'Repetições') + ' da série ' + (i + 1), onChange: v => { st.reps = v; ST.commit(); } }));
+      else row.append(stepper({ value: st.kg, step: ex && ex.inc ? Math.min(ex.inc, 2.5) : 2.5, min: 0, max: 999, decimal: true, label: 'Carga da série ' + (i + 1), cls: 'kg', onChange: v => { carry(e, i, 'kg', v, sets); st.kg = v; ST.commit(); } }));
+      row.append(stepper({ value: st.reps, step: seg ? 5 : 1, min: 0, max: 999, label: (seg ? 'Segundos' : 'Repetições') + ' da série ' + (i + 1), cls: 'rp', onChange: v => { carry(e, i, 'reps', v, sets); st.reps = v; ST.commit(); } }));
       row.append(h('button', { class: 'check' + (st.done ? ' on' : ''), 'aria-pressed': String(!!st.done), 'aria-label': (st.done ? 'Desmarcar' : 'Concluir') + ' série ' + (i + 1), onclick: () => toggleSet(e, i) }, icon('check')));
       sets.append(row);
     });
@@ -793,6 +793,20 @@
           : h('button', { class: 'btn primary grow', onclick: () => { c.idx++; ST.commit(); drawWorkout(); window.scrollTo(0, 0); } }, 'Próximo', icon('arrow')))));
     drawRest();
     window.scrollTo(0, y);
+  }
+
+  // ao mudar uma série, as próximas ainda não feitas que tinham o mesmo valor acompanham
+  function carry(e, i, key, v, box) {
+    const old = e.sets[i][key];
+    if (old === v) return;
+    const rows = box.querySelectorAll('.set:not(.head)');
+    for (let j = i + 1; j < e.sets.length; j++) {
+      const sj = e.sets[j];
+      if (sj.done || sj[key] !== old) continue;
+      sj[key] = v;
+      const inp = rows[j] && rows[j].querySelector(key === 'kg' ? '.stepper.kg input' : '.stepper.rp input');
+      if (inp) inp.value = fmt(v);
+    }
   }
 
   function toggleSet(e, i) {
@@ -980,8 +994,8 @@
       h('p', { class: 'muted small' }, 'Escolha os dias e o horário. O lembrete fica na agenda do celular, que avisa mesmo com o app fechado.'),
       chips, h('div', { class: 'opt' }, h('span', {}, 'Horário'), time),
       h('div', { class: 'btn-row wrap' },
-        h('button', { class: 'btn ghost grow', onclick: google }, icon('arrow'), 'Google Agenda'),
-        h('button', { class: 'btn ghost grow', onclick: ics }, icon('download'), 'Outra agenda (.ics)')));
+        h('button', { class: 'btn ghost grow', onclick: google }, 'Google Agenda'),
+        h('button', { class: 'btn ghost grow', onclick: ics }, 'Outra agenda')));
   }
 
   /* ================= AJUSTES ================= */
@@ -1064,6 +1078,7 @@
   let lastPath = '';
   window.addEventListener('hashchange', () => {
     const path = location.hash;
+    if (path !== lastPath) U.closeAllSheets();
     render();
     if (path !== lastPath) window.scrollTo(0, 0);
     lastPath = path;
