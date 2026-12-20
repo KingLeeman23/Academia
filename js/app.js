@@ -515,7 +515,36 @@
 
   /* ================= PROGRESSO ================= */
 
-  let progEx = null, progMetric = 'est', measKey = 'cintura';
+  let progEx = null, progMetric = 'est', measKey = 'cintura', calOff = 0;
+
+  function calendarCard(s) {
+    const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth() + calOff, 1);
+    const y = m0.getFullYear(), mo = m0.getMonth(), days = new Date(y, mo + 1, 0).getDate();
+    const byDay = {};
+    s.sessions.forEach(x => { const k = ST.dayKey(x.date); (byDay[k] = byDay[k] || []).push(x); });
+    const title = cap(new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(m0));
+    const grid = h('div', { class: 'cal-grid', role: 'grid', 'aria-label': 'Treinos de ' + title });
+    ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].forEach(d => grid.append(h('span', { class: 'cal-wd', 'aria-hidden': 'true' }, d)));
+    const lead = (m0.getDay() + 6) % 7;
+    for (let i = 0; i < lead; i++) grid.append(h('span', {}));
+    const info = h('p', { class: 'muted small cal-info' });
+    let count = 0;
+    const todayK = ST.dayKey(now);
+    for (let d = 1; d <= days; d++) {
+      const k = ST.dayKey(new Date(y, mo, d)), list = byDay[k];
+      if (list) count += list.length;
+      const b = h('button', { class: 'cal-d' + (list ? ' on' : '') + (k === todayK ? ' today' : ''), 'aria-label': d + (list ? ': ' + list.map(x => x.nome).join(', ') : ': sem treino'),
+        onclick: () => { info.textContent = list ? `${d}/${mo + 1}: ` + list.map(x => `${x.nome} (${fmtDur(x.dur)})`).join(' · ') : `${d}/${mo + 1}: sem treino`; } }, String(d));
+      grid.append(b);
+    }
+    info.textContent = count ? `${count} treino${count > 1 ? 's' : ''} neste mês. Toque em um dia para ver.` : 'Nenhum treino neste mês.';
+    return h('section', { class: 'card' },
+      h('div', { class: 'cal-head' },
+        h('button', { class: 'icon-btn sm', 'aria-label': 'Mês anterior', onclick: () => { calOff--; rerender(); } }, h('span', { class: 'flip' }, icon('arrow'))),
+        h('h2', {}, title),
+        h('button', { class: 'icon-btn sm', 'aria-label': 'Próximo mês', disabled: calOff >= 0, onclick: () => { calOff++; rerender(); } }, icon('arrow'))),
+      grid, info);
+  }
   function viewProgress() {
     const s = ST.get();
     const page = h('div', { class: 'page' });
@@ -527,6 +556,9 @@
     const d30 = new Date(); d30.setDate(d30.getDate() - 30);
     const vol30 = ST.sessionsSince(d30).reduce((a, x) => a + ST.volume(x), 0);
     page.append(h('div', { class: 'stats three' }, stat('Treinos feitos', String(sess.length)), stat('Na semana', weekN + ' / ' + (s.settings.weekGoal || 3)), stat('Volume 30 dias', fmtVol(vol30))));
+
+    /* calendário */
+    page.append(calendarCard(s));
 
     /* volume semanal */
     const wk = ST.weeklyVolume(8);
@@ -642,6 +674,55 @@
 
   const doneCount = e => e.sets.filter(x => x.done).length;
 
+  // aquecimento: só no primeiro exercício composto de cada grupo, com carga de 20 kg ou mais
+  function warmupHint(c, e, ex) {
+    if (!ex || ex.tipo !== 'composto' || e.medida === 'seg') return null;
+    const kg = e.sug.kg || 0;
+    if (kg < 20) return null;
+    const first = c.entries.find(x => { const xx = ST.exById(x.ex); return xx && xx.grupo === ex.grupo && xx.tipo === 'composto'; });
+    if (first !== e) return null;
+    const step = ex.load === 'barbell' ? 2.5 : (ex.inc || 2);
+    const r = p => Math.max(step, Math.round((kg * p) / step) * step);
+    const sets = [[0.5, 8], [0.7, 5]].concat(kg >= 60 ? [[0.85, 2]] : []);
+    if (ex.load === 'barbell' && kg >= 40) sets.unshift([0, 10]);
+    const txt = sets.map(([p, n]) => (p === 0 ? 'barra' : fmt(r(p)) + ' kg') + ' × ' + n).join(' · ');
+    return h('p', { class: 'hint' }, h('span', {}, 'Aquecimento'), h('strong', {}, txt), h('em', {}, 'Séries leves antes da primeira série. Não precisa anotar, e descanse pouco entre elas.'));
+  }
+
+  // calculadora de anilhas (por lado da barra)
+  const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+  function platesFor(total, bar) {
+    let side = (total - bar) / 2;
+    if (side < 0) return null;
+    const out = [];
+    PLATES.forEach(p => { while (side >= p - 1e-9) { out.push(p); side = Math.round((side - p) * 100) / 100; } });
+    return { plates: out, rest: side };
+  }
+  function plateSheet(start) {
+    const s = ST.get();
+    let total = start > 0 ? start : 60, bar = s.settings.bar || 20;
+    const res = h('div', { class: 'plates-res' });
+    const draw = () => {
+      const r = platesFor(total, bar);
+      res.replaceChildren();
+      if (!r) { res.append(h('p', { class: 'muted' }, `A carga é menor que a barra (${fmt(bar)} kg).`)); return; }
+      if (!r.plates.length) { res.append(h('p', {}, 'Só a barra, sem anilhas.')); return; }
+      const viz = h('div', { class: 'plates-viz', 'aria-hidden': 'true' }, h('i', { class: 'pl-bar' }),
+        r.plates.map(p => h('i', { class: 'pl', style: `height:${30 + p * 2.6}px;width:${p >= 10 ? 14 : 10}px` }, '')));
+      const cnt = {};
+      r.plates.forEach(p => { cnt[p] = (cnt[p] || 0) + 1; });
+      res.append(viz, h('p', {}, h('strong', {}, 'Em cada lado: '), Object.keys(cnt).sort((a, b) => b - a).map(p => `${cnt[p]} × ${fmt(+p)} kg`).join(' + ')));
+      if (r.rest > 0) res.append(h('p', { class: 'muted small' }, `Faltam ${fmt(r.rest * 2)} kg que não fecham com as anilhas comuns.`));
+    };
+    const barSel = h('select', { class: 'input', 'aria-label': 'Peso da barra', onchange: e => { bar = +e.target.value; s.settings.bar = bar; ST.commit(); draw(); } },
+      [20, 15, 10, 0].map(v => h('option', { value: v, selected: v === bar }, v ? `Barra de ${v} kg` : 'Sem barra (máquina)')));
+    const body = h('div', { class: 'sheet-body' }, h('h2', {}, 'Calculadora de anilhas'),
+      h('div', { class: 'opt' }, h('span', {}, 'Carga total (kg)'), stepper({ value: total, step: 2.5, min: 0, max: 500, decimal: true, label: 'Carga total', onChange: v => { total = v; draw(); } })),
+      barSel, res, h('button', { class: 'btn primary block', onclick: () => sh.close() }, 'Fechar'));
+    draw();
+    const sh = sheet(body, { label: 'Calculadora de anilhas' });
+  }
+
   function drawWorkout() {
     const s = ST.get(), c = s.current;
     if (!c || !wkRoot) return;
@@ -683,7 +764,9 @@
     const last = ST.lastPerf(e.ex);
     body.append(h('div', { class: 'hints' },
       h('p', { class: 'hint' }, h('span', {}, 'Última vez'), h('strong', {}, last ? `${relDay(last.date)}: ${setsText(last.sets, ex)}` : 'sem registro')),
-      h('p', { class: 'hint acc' }, h('span', {}, 'Meta de hoje'), h('strong', {}, seg ? `${e.sug.reps} s` : `${e.sug.kg > 0 ? fmt(e.sug.kg) + ' kg × ' : ''}${e.sug.reps}`), e.sug.note ? h('em', {}, e.sug.note) : null)));
+      h('p', { class: 'hint acc' }, h('span', {}, 'Meta de hoje'), h('strong', {}, seg ? `${e.sug.reps} s` : `${e.sug.kg > 0 ? fmt(e.sug.kg) + ' kg × ' : ''}${e.sug.reps}`), e.sug.note ? h('em', {}, e.sug.note) : null),
+      warmupHint(c, e, ex),
+      ex && ex.load === 'barbell' ? h('button', { class: 'btn ghost sm', onclick: () => plateSheet(e.sets.find(x => !x.done) ? e.sets.find(x => !x.done).kg : e.sug.kg) }, icon('dumbbell'), 'Quais anilhas colocar?') : null));
 
     const sets = h('div', { class: 'sets', role: 'group', 'aria-label': 'Séries' });
     sets.append(h('div', { class: 'set head' }, h('span', {}, 'Série'), h('span', {}, seg ? '' : 'Carga (kg)'), h('span', {}, seg ? 'Tempo (s)' : 'Reps'), h('span', {}, '')));
@@ -845,6 +928,62 @@
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup baixado');
   }
 
+  /* ================= LEMBRETE ================= */
+
+  // o lembrete vai para a agenda do celular, que avisa mesmo com o app fechado
+  const WD = [['MO', 'Seg'], ['TU', 'Ter'], ['WE', 'Qua'], ['TH', 'Qui'], ['FR', 'Sex'], ['SA', 'Sáb'], ['SU', 'Dom']];
+  function reminderBlock(s) {
+    const r = s.settings.remind = Object.assign({ days: ['MO', 'WE', 'FR'], time: '18:00' }, s.settings.remind || {});
+    const chips = h('div', { class: 'chips tight', role: 'group', 'aria-label': 'Dias do lembrete' }, WD.map(([k, l]) =>
+      h('button', { class: 'chip' + (r.days.includes(k) ? ' on' : ''), 'aria-pressed': String(r.days.includes(k)), onclick: e => {
+        r.days = r.days.includes(k) ? r.days.filter(x => x !== k) : r.days.concat(k);
+        r.days.sort((a, b) => WD.findIndex(w => w[0] === a) - WD.findIndex(w => w[0] === b));
+        e.currentTarget.classList.toggle('on'); e.currentTarget.setAttribute('aria-pressed', String(r.days.includes(k))); ST.commit();
+      } }, l)));
+    const time = h('input', { class: 'input', type: 'time', value: r.time, 'aria-label': 'Horário do lembrete', onchange: e => { r.time = e.target.value || '18:00'; ST.commit(); } });
+    const first = () => {
+      // próxima data que cai num dos dias escolhidos
+      const [hh, mm] = r.time.split(':').map(Number), d = new Date();
+      for (let i = 0; i < 8; i++) {
+        const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, hh, mm);
+        if (r.days.includes(WD[(x.getDay() + 6) % 7][0]) && x > d) return x;
+      }
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, hh, mm);
+    };
+    const p2 = n => String(n).padStart(2, '0');
+    const local = x => `${x.getFullYear()}${p2(x.getMonth() + 1)}${p2(x.getDate())}T${p2(x.getHours())}${p2(x.getMinutes())}00`;
+    const rule = () => 'RRULE:FREQ=WEEKLY;BYDAY=' + r.days.join(',');
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo';
+    const google = () => {
+      if (!r.days.length) { toast('Escolha pelo menos um dia'); return; }
+      const a = first(), b = new Date(a.getTime() + 60 * 6e4);
+      const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Treino na academia') +
+        '&details=' + encodeURIComponent('Abra o app Academia e comece o treino do dia.') +
+        '&dates=' + local(a) + '/' + local(b) + '&ctz=' + encodeURIComponent(tz) + '&recur=' + encodeURIComponent(rule());
+      window.open(url, '_blank', 'noopener');
+    };
+    const ics = () => {
+      if (!r.days.length) { toast('Escolha pelo menos um dia'); return; }
+      const a = first(), b = new Date(a.getTime() + 60 * 6e4);
+      const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Academia//PT', 'BEGIN:VEVENT', 'UID:academia-' + Date.now() + '@app',
+        'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+        `DTSTART;TZID=${tz}:${local(a)}`, `DTEND;TZID=${tz}:${local(b)}`, rule(), 'SUMMARY:Treino na academia',
+        'DESCRIPTION:Abra o app Academia e comece o treino do dia.', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Hora do treino', 'TRIGGER:-PT15M', 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const blob = new Blob([txt], { type: 'text/calendar' });
+      const el = h('a', { href: URL.createObjectURL(blob), download: 'lembrete-treino.ics' });
+      document.body.append(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(el.href), 2000);
+      toast('Arquivo baixado: abra para adicionar à agenda');
+    };
+    return h('div', { class: 'remind' },
+      h('p', { class: 'eyebrow' }, 'Lembrete de treino'),
+      h('p', { class: 'muted small' }, 'Escolha os dias e o horário. O lembrete fica na agenda do celular, que avisa mesmo com o app fechado.'),
+      chips, h('div', { class: 'opt' }, h('span', {}, 'Horário'), time),
+      h('div', { class: 'btn-row wrap' },
+        h('button', { class: 'btn ghost grow', onclick: google }, icon('arrow'), 'Google Agenda'),
+        h('button', { class: 'btn ghost grow', onclick: ics }, icon('download'), 'Outra agenda (.ics)')));
+  }
+
   /* ================= AJUSTES ================= */
 
   let installEvt = null;
@@ -869,6 +1008,8 @@
       h('div', { class: 'opt' }, h('span', {}, 'Descanso padrão (ao adicionar exercício)'), stepper({ value: s.settings.rest, step: 15, min: 15, max: 600, label: 'Descanso padrão em segundos', onChange: v => { s.settings.rest = v; ST.commit(); } })),
       h('div', { class: 'opt' }, h('span', {}, 'Meta de treinos por semana'), stepper({ value: s.settings.weekGoal, step: 1, min: 1, max: 7, label: 'Meta semanal', onChange: v => { s.settings.weekGoal = v; ST.commit(); } })),
       sw('Som ao acabar o descanso', 'sound'), sw('Vibrar ao acabar o descanso', 'vibrate'),
+      h('button', { class: 'btn ghost block', onclick: () => plateSheet(60) }, icon('dumbbell'), 'Calculadora de anilhas'),
+      reminderBlock(s),
       h('p', { class: 'eyebrow' }, 'Seus dados'),
       h('p', { class: 'muted small' }, 'Tudo fica salvo apenas neste aparelho. Exporte um backup de vez em quando e guarde no Google Drive, no WhatsApp ou no e-mail. ' + backupTxt()),
       h('div', { class: 'btn-row wrap' },
