@@ -16,7 +16,7 @@
     return {
       id: uid(), nome: p.nome, meta: p.meta, desc: p.desc || '',
       treinos: p.treinos.map(t => ({
-        id: uid(), nome: t.nome,
+        id: uid(), nome: t.nome, dia: t.dia,
         itens: t.itens.map(i => Object.assign({ id: uid() }, i)),
       })),
     };
@@ -24,7 +24,7 @@
   function seed() {
     const plans = D.defaultPlans().map(buildPlan);
     return {
-      v: 1, plans, activePlan: plans[0].id, sessions: [], bodyweight: [], measures: [], customEx: [], lastBackup: null,
+      v: 1, plans, activePlan: plans[0].id, sessions: [], bodyweight: [], measures: [], customEx: [], lastBackup: null, profile: null, diary: {},
       current: null, settings: { rest: 90, sound: true, vibrate: true, weekGoal: 3 },
     };
   }
@@ -34,6 +34,8 @@
     S.bodyweight = S.bodyweight || [];
     S.measures = S.measures || [];
     S.customEx = S.customEx || [];
+    S.profile = S.profile || null;
+    S.diary = S.diary || {};
     S.settings = Object.assign({ rest: 90, sound: true, vibrate: true, weekGoal: 3 }, S.settings || {});
     if (!S.plans.length) S.plans = D.defaultPlans().map(buildPlan);
     if (!S.plans.some(p => p.id === S.activePlan)) S.activePlan = S.plans[0].id;
@@ -203,9 +205,20 @@
   }
   function discardWorkout() { S.current = null; save(); }
 
+  /* plano com dia da semana: o de hoje; em dia livre, o que ficou para trás na semana; senão, o próximo */
+  function nextByDay(plan) {
+    const now = new Date(), pos = d => (d + 6) % 7, hoje = pos(now.getDay());
+    const feitos = new Set(sessionsSince(startOfWeek(now)).filter(s => s.planId === plan.id).map(s => s.workoutId));
+    const falta = plan.treinos.filter(t => !feitos.has(t.id)).sort((a, b) => pos(a.dia) - pos(b.dia));
+    const doDia = plan.treinos.filter(t => pos(t.dia) === hoje);
+    if (!doDia.length) { const atras = falta.find(t => pos(t.dia) < hoje); if (atras) return atras; }
+    return falta.find(t => pos(t.dia) >= hoje) || plan.treinos.slice().sort((a, b) => pos(a.dia) - pos(b.dia))[0];
+  }
+
   /* próximo treino do plano ativo (rodízio A, B, C...) */
   function nextWorkout(plan) {
     if (!plan || !plan.treinos.length) return null;
+    if (plan.treinos.every(t => t.dia != null)) return nextByDay(plan);
     const last = S.sessions.filter(s => s.planId === plan.id).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     if (!last) return plan.treinos[0];
     const i = plan.treinos.findIndex(t => t.id === last.workoutId);

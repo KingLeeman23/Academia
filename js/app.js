@@ -76,6 +76,9 @@
 
   /* ================= HOJE ================= */
 
+  /* ---------- importar a ficha do treinador e do nutricionista ---------- */
+  const EQ = GymTeam({ view, rerender, stat, backBar });
+
   let homePick = null;
   const greeting = () => { const hr = new Date().getHours(); return hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite'; };
   const estMinutes = w => Math.max(5, Math.round(w.itens.reduce((a, i) => a + i.sets * (40 + i.rest), 0) / 300) * 5);
@@ -112,11 +115,13 @@
     /* próximo treino */
     const card = h('section', { class: 'card next' });
     const isNext = w && nxt && w.id === nxt.id;
-    card.append(h('p', { class: 'eyebrow' }, (isNext ? 'Próximo treino' : 'Treino escolhido') + ' · ' + plan.nome));
+    const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    const quando = isNext && w.dia != null ? (w.dia === new Date().getDay() ? 'Treino de hoje' : 'Próximo treino (' + DIAS[w.dia] + ')') : null;
+    card.append(h('p', { class: 'eyebrow' }, (quando || (isNext ? 'Próximo treino' : 'Treino escolhido')) + ' · ' + plan.nome));
     if (plan.treinos.length > 1) {
       card.append(h('div', { class: 'chips tight', role: 'group', 'aria-label': 'Escolher treino' }, plan.treinos.map((t, i) =>
         h('button', { class: 'chip' + (t.id === w.id ? ' on' : ''), 'aria-pressed': String(t.id === w.id), onclick: () => { homePick = t.id; rerender(); } },
-          String.fromCharCode(65 + i)))));
+          t.dia != null ? cap(DIAS[t.dia].slice(0, 3)) : String.fromCharCode(65 + i)))));
     }
     if (w) {
       card.append(h('h2', { class: 'wk-name' }, w.nome));
@@ -138,6 +143,7 @@
       }
     }
     page.append(card);
+    page.append(EQ.homeCard());
 
     /* semana */
     const start = ST.startOfWeek(new Date());
@@ -344,7 +350,7 @@
     view.append(page);
   }
 
-  const stat = (label, value) => h('div', { class: 'stat' }, h('strong', {}, value), h('span', { class: 'muted small' }, label));
+  function stat(label, value) { return h('div', { class: 'stat' }, h('strong', {}, value), h('span', { class: 'muted small' }, label)); }
   const setsText = (sets, ex) => sets.map(s => (ex && ex.medida === 'cardio' ? s.reps + ' min' + (s.kg > 0 ? ' · ' + fmt(s.kg) + ' km' : '') : ex && ex.medida === 'seg' ? s.reps + ' s' : (s.kg > 0 ? fmt(s.kg) + '×' : '') + s.reps)).join(' · ');
   function histMetric(entry, kind) {
     const hasKg = entry.sets.some(s => s.kg > 0);
@@ -1016,6 +1022,7 @@
       const rd = new FileReader();
       rd.onload = async () => {
         try {
+          if (EQ.isFicha(String(rd.result))) { sh.close(); EQ.loadFicha(String(rd.result)); return; }
           if (!await confirmSheet({ title: 'Importar backup?', text: 'Isto substitui os dados atuais deste aparelho.', ok: 'Importar', danger: true })) return;
           ST.importJSON(String(rd.result)); toast('Backup importado'); sh.close(); location.hash = '#/hoje'; rerender();
         } catch (err) { toast('Arquivo inválido'); }
@@ -1057,6 +1064,9 @@
     [/^#\/treinos\/([^/]+)$/, 'treinos', viewPlan],
     [/^#\/progresso$/, 'progresso', viewProgress],
     [/^#\/treino$/, 'treino', viewWorkout],
+    [/^#\/treinador$/, 'equipe', EQ.viewTrainer],
+    [/^#\/nutricionista$/, 'equipe', EQ.viewNutri],
+    [/^#\/ficha$/, 'equipe', EQ.viewForm],
   ];
 
   function render() {
