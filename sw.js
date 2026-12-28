@@ -1,9 +1,9 @@
 /* Service worker: guarda o app no aparelho para abrir sem internet. */
-const CACHE = 'academia-v17';
+const CACHE = 'academia-v18';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'css/figure.css', 'css/style.css',
-  'js/engine.js', 'js/data.js', 'js/musclemap.js', 'js/store.js', 'js/charts.js', 'js/ui.js', 'js/app.js',
+  'js/engine.js', 'js/data.js', 'js/musclemap.js', 'js/store.js', 'js/charts.js', 'js/ui.js', 'js/coach.js', 'js/team.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
 ];
 
